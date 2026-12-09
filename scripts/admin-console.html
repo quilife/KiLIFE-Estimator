@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5F5F7" />
+  <title>KiLIFE V2 — Admin Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #F5F5F7;
+      color: #1D1D1F;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hidden { display: none !important; }
+
+    /* Gate */
+    #adm-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 410px;
+      background: #fff;
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 0 24px 60px -14px rgba(0,0,0,0.16), 0 0 0 1px rgba(0,0,0,0.06);
+    }
+    .brand-row { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+      background: linear-gradient(180deg, #0077ED 0%, #005CC5 100%);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,113,227,0.34), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-row h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      background: #EEF5FF; color: #0071E3; border-radius: 999px;
+      padding: 2px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .sub { margin: 3px 0 0; font-size: 12px; color: #6E6E73; }
+    .gate-form { margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field > span { font-size: 11px; font-weight: 600; color: #6E6E73; }
+    input[type="text"], input[type="password"], input[type="email"], input[type="search"] {
+      width: 100%; border-radius: 12px; border: 1px solid rgba(0,0,0,0.12);
+      background: #fff; padding: 8px 12px; font-size: 13px; color: #1D1D1F;
+      outline: none; transition: border-color .15s, box-shadow .15s;
+      font-family: inherit;
+    }
+    input:focus { border-color: #0071E3; box-shadow: 0 0 0 3px rgba(0,113,227,0.16); }
+    .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #515154; cursor: pointer; user-select: none; }
+    .chk input { width: auto; accent-color: #0071E3; }
+    #gate-status { min-height: 18px; font-size: 12px; font-weight: 500; color: #6E6E73; }
+    #gate-status.err { color: #D70015; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 0; border-radius: 999px; font-size: 12px; font-weight: 600;
+      padding: 7px 14px; cursor: pointer; transition: background .15s, opacity .15s, transform .08s;
+      font-family: inherit; text-decoration: none; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #0071E3; color: #fff; box-shadow: 0 2px 8px rgba(0,113,227,0.28); }
+    .btn-primary:hover:not(:disabled) { background: #0062C4; }
+    .btn-soft { background: #F2F2F7; color: #1D1D1F; }
+    .btn-soft:hover:not(:disabled) { background: #E5E5EA; }
+    .btn-blue-soft { background: #EEF5FF; color: #0071E3; }
+    .btn-blue-soft:hover:not(:disabled) { background: #DCEBFF; }
+    .btn-outline { background: #fff; color: #1D1D1F; border: 1px solid rgba(0,0,0,0.1); }
+    .btn-outline:hover:not(:disabled) { background: #FAFAFC; }
+    .btn-warn { background: #FFF4EB; color: #B85000; }
+    .btn-warn:hover:not(:disabled) { background: #FFE8D6; }
+    .btn-green { background: #EDF9F1; color: #1D8348; }
+    .btn-green:hover:not(:disabled) { background: #D8F3E1; }
+    .btn-danger-ghost { background: transparent; color: #86868B; padding: 6px 8px; }
+    .btn-danger-ghost:hover:not(:disabled) { background: rgba(255,59,48,0.1); color: #D70015; }
+    .btn-sm { font-size: 11px; padding: 5px 10px; }
+    .btn-full { width: 100%; padding: 11px 20px; font-size: 14px; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(250,250,252,0.88);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid rgba(0,0,0,0.07);
+    }
+    .topbar-inner {
+      max-width: 1240px; margin: 0 auto; padding: 12px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 18px 60px; display: flex; flex-direction: column; gap: 18px; }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi {
+      background: #fff; border-radius: 18px; padding: 14px 16px;
+      border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .kpi-click { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .1s; }
+    .kpi-click:hover { border-color: rgba(0,113,227,0.32); box-shadow: 0 4px 14px rgba(0,113,227,0.09); }
+    .kpi-click:active { transform: scale(0.985); }
+    .kpi.alert { background: #FFF2F2; border-color: rgba(215,0,21,0.25); }
+    .kpi.alert.kpi-click:hover { border-color: rgba(215,0,21,0.5); box-shadow: 0 4px 14px rgba(215,0,21,0.14); }
+    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #86868B; }
+    .kpi.alert .kpi-label { color: #A30010; }
+    .kpi-val { margin-top: 4px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: #1D1D1F; }
+    .kpi.alert .kpi-val { color: #D70015; }
+    .kpi-sub { margin-top: 2px; font-size: 11px; color: #6E6E73; }
+
+    /* Cards & Sections */
+    .card {
+      background: #fff; border-radius: 20px; padding: 18px;
+      border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+    }
+    .card-soft {
+      background: #F5F5F7; border-radius: 16px; padding: 14px;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .sec-title {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: #6E6E73; display: flex; align-items: center; gap: 7px;
+    }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
+    .c-3 { grid-column: span 3; }
+    .c-4 { grid-column: span 4; }
+    .c-5 { grid-column: span 5; }
+    .c-6 { grid-column: span 6; }
+    .c-7 { grid-column: span 7; }
+    .c-12 { grid-column: span 12; }
+    @media (max-width: 720px) {
+      .c-3, .c-4, .c-5, .c-6, .c-7 { grid-column: span 12; }
+    }
+
+    /* Status Pills */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-ok { background: #EDF9F1; color: #1D8348; }
+    .pill-warn { background: #FFF4EB; color: #B85000; }
+    .pill-bad { background: #FFF0F0; color: #D70015; }
+    .pill-red-solid { background: #D70015; color: #fff; }
+    .pill-blue { background: #EEF5FF; color: #005CC5; }
+    .pill-gray { background: #F2F2F7; color: #515154; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
+    .dot-green { background: #34C759; }
+    .dot-white { background: #fff; animation: pulse 1.2s infinite; }
+    .dot-red { background: #D70015; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Sharing Watch Banner */
+    .watch-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 16px; border: 1px solid rgba(215,0,21,0.25); background: #FFF2F2;
+      padding: 12px 16px; color: #A30010; font-size: 12px;
+    }
+    .watch-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #fff; color: #D70015; border: 1px solid rgba(215,0,21,0.25);
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .watch-chip:hover { background: #FFE5E5; }
+
+    /* Presets & Module Toggles */
+    .picker-box {
+      margin-top: 12px; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.06);
+      border-radius: 14px; padding: 12px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .preset-btn {
+      border: 1px solid rgba(0,0,0,0.08); background: #fff; color: #515154;
+      border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn.active { background: #1D1D1F; color: #fff; border-color: #1D1D1F; }
+    .mod-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 10px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+      border: 1px solid rgba(0,0,0,0.08); background: #fff; color: #86868B;
+    }
+    .mod-btn.on { background: #EEF5FF; color: #005CC5; border-color: rgba(0,113,227,0.3); }
+    .mod-chk {
+      width: 14px; height: 14px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; border: 1px solid rgba(0,0,0,0.2); background: #fff; color: transparent;
+    }
+    .mod-btn.on .mod-chk { background: #0071E3; border-color: #0071E3; color: #fff; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid rgba(0,0,0,0.07); border-radius: 16px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th {
+      background: #FAFAFC; border-bottom: 1px solid rgba(0,0,0,0.06);
+      padding: 10px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: #86868B; white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid rgba(0,0,0,0.05); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tr.row-flagged td { background: #FFF9F9; }
+    tr.row-open td { background: #F5F9FF; }
+    .code-tag {
+      display: inline-block; background: #F2F2F7; color: #0071E3;
+      border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+    }
+    .drawer {
+      background: #fff; border: 1px solid rgba(0,113,227,0.22);
+      border-radius: 14px; padding: 14px;
+    }
+    .actions-row { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Switch */
+    .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: #D1D1D6; border-radius: 999px;
+      cursor: pointer; transition: background .18s;
+    }
+    .slider::before {
+      content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px;
+      background: #fff; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform .18s;
+    }
+    .switch input:checked + .slider { background: #0071E3; }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
+
+    /* Audit list */
+    .audit-box {
+      max-height: 260px; overflow-y: auto; border-radius: 14px;
+      background: #F5F5F7; border: 1px solid rgba(0,0,0,0.05);
+    }
+    .audit-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 14px; border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .audit-item:last-child { border-bottom: 0; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 90;
+      background: rgba(29,29,31,0.92); color: #fff; border-radius: 999px;
+      padding: 9px 18px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25); backdrop-filter: blur(12px);
+      transition: opacity .2s, transform .2s; pointer-events: none; opacity: 0;
+    }
+    #toast.show { opacity: 1; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 54px; }
+    .pw-toggle {
+      position: absolute; right: 8px; border: 0; background: transparent;
+      color: #6E6E73; font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 6px;
+    }
+    .pw-toggle:hover { color: #1D1D1F; }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-tab {
+      border: 0; background: #F2F2F7; color: #515154; border-radius: 999px;
+      padding: 5px 11px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .filter-tab.active { background: #1D1D1F; color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- OWNER ADMIN SIGN-IN GATE -->
+  <div id="adm-gate">
+    <div class="gate-card">
+      <div class="brand-row">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-row">
+            <h1>KiLIFE V2</h1>
+            <span class="badge">Admin Console</span>
+          </div>
+          <p class="sub">Owner-only user management &amp; sharing monitor. Loads instantly.</p>
+        </div>
+      </div>
+
+      <form id="gate-form" class="gate-form">
+        <label class="field">
+          <span>Owner Admin User</span>
+          <input id="gate-user" type="text" placeholder="Enter admin username" autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>Admin Access Code</span>
+          <input id="gate-code" type="password" placeholder="Enter admin code" autocomplete="current-password" />
+        </label>
+        <label class="chk">
+          <input id="gate-show" type="checkbox" />
+          <span>Show code</span>
+        </label>
+        <div id="gate-status"></div>
+        <button id="gate-submit" type="submit" class="btn btn-primary btn-full">Open Admin Console</button>
+      </form>
+      <p style="margin:18px 0 0;padding-top:12px;border-top:1px solid rgba(0,0,0,0.06);text-align:center;font-size:11px;color:#86868B;">
+        Guest logins cannot open this console.<br />
+        <a id="gate-est-link" href="#" target="_blank" rel="noopener" style="color:#0071E3;text-decoration:none;font-weight:600;">Open Full Estimator →</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- STANDALONE ADMIN CONSOLE -->
+  <div id="adm-app" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-row" style="gap:10px;">
+          <div class="brand-icon" style="width:34px;height:34px;border-radius:10px;" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="title-row">
+              <strong style="font-size:15px;letter-spacing:-0.015em;">KiLIFE V2</strong>
+              <span class="badge">Admin Console</span>
+              <span id="status-pill" class="pill pill-ok">Ready</span>
+            </div>
+            <div style="font-size:11px;color:#6E6E73;">Lightweight access &amp; sharing monitor · Google Apps Script</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="chk" style="background:rgba(0,0,0,0.045);padding:5px 10px;border-radius:999px;font-size:11px;font-weight:600;" title="Automatically refresh live presence & flags every 30 seconds">
+            <input id="chk-auto-refresh" type="checkbox" />
+            <span>Auto 30s</span>
+          </label>
+          <button id="btn-refresh" type="button" class="btn btn-soft">↻ Refresh Live</button>
+          <a id="btn-open-est" href="#" target="_blank" rel="noopener" class="btn btn-outline">Open Estimator ↗</a>
+          <button id="btn-lock" type="button" class="btn btn-warn">Lock</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Total Guests</div>
+          <div id="kpi-total" class="kpi-val mono">0</div>
+          <div id="kpi-active-sub" class="kpi-sub">0 active · 0 blocked</div>
+        </div>
+        <div id="kpi-online-card" class="kpi kpi-click" title="Click to filter online users">
+          <div class="kpi-label">Online Now</div>
+          <div id="kpi-online" class="kpi-val mono" style="color:#1D8348;">0</div>
+          <div class="kpi-sub">Active in last 3 min · click to filter</div>
+        </div>
+        <div id="kpi-flag-card" class="kpi kpi-click" title="Click to filter flagged accounts">
+          <div class="kpi-label">Sharing Watch</div>
+          <div id="kpi-flagged" class="kpi-val mono">0</div>
+          <div id="kpi-flag-sub" class="kpi-sub">No sharing detected</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Access Gate</div>
+          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span id="gate-mode-label" style="font-size:13px;font-weight:700;">Private</span>
+            <label class="switch" title="Require User & Access Code to open KiLIFE V2">
+              <input id="chk-require-code" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="kpi-sub">Require User &amp; Code</div>
+        </div>
+      </section>
+
+      <!-- Sharing Watch Alert Banner -->
+      <div id="watch-banner" class="watch-banner hidden"></div>
+
+      <!-- Give Someone Access -->
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">Give Someone Access</div>
+        </div>
+        <form id="add-user-form" class="card-soft">
+          <div class="grid-12">
+            <label class="field c-4">
+              <span>User (Login ID)</span>
+              <input id="new-user" type="text" class="mono" placeholder="e.g. juan" />
+            </label>
+            <label class="field c-4">
+              <span>Display Name (optional)</span>
+              <input id="new-name" type="text" placeholder="e.g. Engr. Juan" />
+            </label>
+            <label class="field c-4">
+              <span>Recipient Email (optional)</span>
+              <input id="new-email" type="email" placeholder="e.g. juan@company.com" />
+            </label>
+          </div>
+          <div class="grid-12" style="margin-top:10px;">
+            <div class="field c-7">
+              <span>Access Code / Password</span>
+              <div style="display:flex;gap:6px;">
+                <input id="new-code" type="text" class="mono" placeholder="e.g. juan-2026" style="flex:1;" />
+                <button id="btn-gen-code" type="button" class="btn btn-outline btn-sm">Generate</button>
+              </div>
+            </div>
+            <div class="c-5" style="display:flex;align-items:flex-end;">
+              <label class="chk" style="width:100%;background:rgba(255,255,255,0.85);border:1px solid rgba(0,0,0,0.07);border-radius:12px;padding:8px 11px;font-size:11.5px;">
+                <input id="new-send-email" type="checkbox" checked />
+                <span>Email credentials via my Gmail on save</span>
+              </label>
+            </div>
+          </div>
+          <div class="picker-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:11px;font-weight:700;">Allowed Modules</span>
+              <span id="new-mods-count" class="mono" style="font-size:10.5px;color:#6E6E73;">Full Access (7/7)</span>
+            </div>
+            <div id="new-mods-picker"></div>
+          </div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+            <button id="btn-add-user" type="submit" class="btn btn-primary">+ Add / Save User</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- People With Access -->
+      <section id="users-section" class="card">
+        <div class="sec-head">
+          <div class="sec-title">People With Access (<span id="users-count">0</span>)</div>
+          <div class="filter-row">
+            <input id="user-search" type="search" placeholder="Search user, name, email…" style="width:210px;padding:6px 11px;font-size:12px;" />
+            <div id="filter-tabs" style="display:inline-flex;gap:4px;">
+              <button type="button" class="filter-tab active" data-filter="all">All</button>
+              <button type="button" class="filter-tab" data-filter="online">Online</button>
+              <button type="button" class="filter-tab" data-filter="flagged">Flagged</button>
+              <button type="button" class="filter-tab" data-filter="blocked">Blocked</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Access Code</th>
+                <th>Modules</th>
+                <th>Devices</th>
+                <th>Status</th>
+                <th>Last Active</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Recording & Alerts (Google Sheet + Gmail Watchdog + Sharded Storage) -->
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">
+            Recording &amp; Alerts
+            <span class="pill pill-ok" style="font-size:9.5px;">Sharded Storage · Scale-Proof</span>
+          </div>
+          <button id="btn-test-monitor" type="button" class="btn btn-soft btn-sm">Send Test Alert &amp; Sheet Row</button>
+        </div>
+        <div class="grid-12">
+          <!-- Permanent Google Sheet Log -->
+          <div class="card-soft c-6">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:12.5px;">Permanent Google Sheet Log</strong>
+              <span id="sheet-status-pill" class="pill pill-gray">Not linked</span>
+            </div>
+            <p style="margin:0 0 10px;font-size:11px;color:#6E6E73;line-height:1.45;">
+              Automatically records every login, new device, City/ISP tag, and <strong>Sharing Flags</strong> row in your private Google Sheet (unlimited history).
+            </p>
+            <div id="sheet-connected-bar" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;">
+              <a id="btn-open-sheet" href="#" target="_blank" rel="noopener" class="btn btn-green btn-sm">Open Google Sheet ↗</a>
+              <button id="btn-unlink-sheet" type="button" class="btn btn-soft btn-sm">Unlink</button>
+            </div>
+            <div id="sheet-create-bar" style="margin-bottom:10px;">
+              <button id="btn-create-sheet" type="button" class="btn btn-primary btn-sm">+ Create Private Log Sheet</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <input id="inp-sheet-id" type="text" class="mono" placeholder="Or paste Google Sheet URL / ID" style="flex:1;padding:6px 10px;font-size:11.5px;" />
+              <button id="btn-link-sheet" type="button" class="btn btn-outline btn-sm">Link Sheet</button>
+            </div>
+          </div>
+
+          <!-- Instant Gmail Sharing Alerts -->
+          <div class="card-soft c-6">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:12.5px;">Instant Gmail Sharing Alerts</strong>
+              <label class="switch" title="Email me automatically when a guest triggers LIVE ×2+ or 3+ distinct devices">
+                <input id="chk-alert-sharing" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p style="margin:0 0 10px;font-size:11px;color:#6E6E73;line-height:1.45;">
+              Emails you automatically when a guest hits <strong>LIVE ×2+</strong> simultaneous devices or <strong>3+ distinct devices</strong> (max 1 email/user/hour).
+            </p>
+            <div class="field" style="margin-bottom:8px;">
+              <span>Alert Recipient Email (optional — defaults to your Gmail)</span>
+              <div style="display:flex;gap:6px;">
+                <input id="inp-alert-email" type="email" placeholder="Leave blank for your owner Gmail" style="flex:1;padding:6px 10px;font-size:12px;" />
+                <button id="btn-save-alert" type="button" class="btn btn-outline btn-sm">Save</button>
+              </div>
+            </div>
+            <div id="owner-email-hint" style="font-size:10.5px;color:#86868B;">
+              First-time setup: run <code class="mono" style="color:#1D1D1F;">authorizeMonitoring()</code> once in Apps Script Editor to approve Gmail + Sheets on your account.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Login Activity -->
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">Login Activity &amp; Multi-Device Alerts</div>
+          <button id="btn-clear-audit" type="button" class="btn btn-soft btn-sm">Clear Log</button>
+        </div>
+        <div id="audit-box" class="audit-box"></div>
+      </section>
+
+      <!-- Owner Admin Login Rotation -->
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">Owner Admin Login</div>
+        </div>
+        <form id="master-form" class="card-soft">
+          <div class="grid-12">
+            <label class="field c-4">
+              <span>Admin User</span>
+              <input id="master-user" type="text" class="mono" />
+            </label>
+            <label class="field c-5">
+              <span>New Admin Access Code</span>
+              <div class="pw-wrap">
+                <input id="master-code" type="password" class="mono" placeholder="Enter new code to rotate" autocomplete="new-password" />
+                <button id="btn-toggle-master" type="button" class="pw-toggle">Show</button>
+              </div>
+            </label>
+            <div class="c-3" style="display:flex;align-items:flex-end;">
+              <button id="btn-save-master" type="submit" class="btn btn-outline" style="width:100%;">Update Admin</button>
+            </div>
+          </div>
+          <p style="margin:9px 0 0;font-size:11px;color:#6E6E73;">
+            Passwords are stored server-side as salted 8,000-round SHA-256 hashes — never shown in plaintext.
+          </p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function() {
+      var WEB_APP_URL = <?!= JSON.stringify(String(webAppUrl || '')).replace(/</g, '\\u003c') ?>;
+      var SS_U = 'kilife.v2.adm.user.v1';
+      var SS_C = 'kilife.v2.adm.code.v1';
+
+      var ALL_MODS = ['calculators', 'plans', 'boq', 'bom', 'cutting', 'nscp', 'prices'];
+      var MOD_META = {
+        calculators: { label: 'Calculators', shortLabel: 'Calc' },
+        plans:       { label: 'Plans',       shortLabel: 'Plans' },
+        boq:         { label: 'Project BOQ', shortLabel: 'BOQ' },
+        bom:         { label: 'Material BOM',shortLabel: 'BOM' },
+        cutting:     { label: 'Cutting List',shortLabel: 'Cutting' },
+        nscp:        { label: 'NSCP Check',  shortLabel: 'NSCP' },
+        prices:      { label: 'Price Book',  shortLabel: 'Prices' }
+      };
+      var PRESETS = [
+        { id: 'full',        label: 'Full Access',      modules: ALL_MODS.slice() },
+        { id: 'plans_only',  label: 'Plans Only',       modules: ['plans'] },
+        { id: 'calc_only',   label: 'Calculators Only', modules: ['calculators'] },
+        { id: 'calc_boq_bom',label: 'Calc + BOQ + BOM', modules: ['calculators', 'boq', 'bom'] },
+        { id: 'no_plans',    label: 'All Except Plans', modules: ['calculators', 'boq', 'bom', 'cutting', 'nscp', 'prices'] },
+        { id: 'plans_boq',   label: 'Plans + BOQ',      modules: ['plans', 'boq'] }
+      ];
+
+      var state = {
+        adminUser: '',
+        adminCode: '',
+        cfg: null,
+        busy: false,
+        newMods: ALL_MODS.slice(),
+        search: '',
+        filter: 'all',
+        openDrawer: null, // { kind: 'devices'|'email'|'modules', username: string }
+        draftMods: ALL_MODS.slice(),
+        draftEmail: '',
+        draftNote: ''
+      };
+
+      var el = function(id) { return document.getElementById(id); };
+      var sSS = {
+        get: function(k) { try { return window.sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
+        set: function(k, v) { try { window.sessionStorage.setItem(k, v); } catch (e) {} },
+        del: function(k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
+      };
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c;
+        });
+      }
+
+      function copyText(txt, okMsg) {
+        var done = function() { toast(okMsg); };
+        var fallback = function() {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = txt;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            done();
+          } catch (e) {
+            toast('Could not copy to clipboard');
+          }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(done).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      var toastTimer = null;
+      function toast(msg) {
+        var t = el('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2600);
+      }
+
+      function setStatus(kind, text) {
+        var p = el('status-pill');
+        p.className = 'pill ' + (kind === 'ok' ? 'pill-ok' : kind === 'warn' ? 'pill-warn' : 'pill-bad');
+        p.textContent = text;
+      }
+
+      function normMods(raw) {
+        if (!Array.isArray(raw)) return ALL_MODS.slice();
+        var clean = ALL_MODS.filter(function(m) { return raw.indexOf(m) !== -1; });
+        return clean.length ? clean : ['calculators'];
+      }
+
+      function evalRisk(u, live) {
+        var liveCount = live ? live.length : 0;
+        var deviceCount = Array.isArray(u.devices) ? u.devices.length : 0;
+        var alerts = u.concurrentAlerts || 0;
+        if (liveCount >= 2) return { flagged: true, level: 'live_multi', reason: 'Active on ' + liveCount + ' devices right now', liveCount: liveCount, deviceCount: deviceCount };
+        if (alerts > 0) return { flagged: true, level: 'flagged', reason: 'Used on 2+ devices simultaneously (' + alerts + '×)', liveCount: liveCount, deviceCount: deviceCount };
+        if (deviceCount >= 3) return { flagged: true, level: 'flagged', reason: 'Signed in from ' + deviceCount + ' distinct devices', liveCount: liveCount, deviceCount: deviceCount };
+        if (deviceCount === 2) return { flagged: false, level: 'watch', reason: '2 devices recorded', liveCount: liveCount, deviceCount: deviceCount };
+        return { flagged: false, level: 'ok', reason: deviceCount === 1 ? '1 device recorded' : 'No devices yet', liveCount: liveCount, deviceCount: deviceCount };
+      }
+
+      function genCode(hint) {
+        var clean = String(hint || 'access').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'access';
+        var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        var suffix = '';
+        if (window.crypto && window.crypto.getRandomValues) {
+          var buf = new Uint8Array(10);
+          window.crypto.getRandomValues(buf);
+          for (var i = 0; i < buf.length; i++) suffix += chars[buf[i] % chars.length];
+        } else {
+          for (var j = 0; j < 10; j++) suffix += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return clean + '-' + suffix;
+      }
+
+      function runAdmin(action, payload, label) {
+        state.busy = true;
+        setStatus('warn', label || 'Saving…');
+        return new Promise(function(resolve) {
+          google.script.run
+            .withSuccessHandler(function(cfg) {
+              state.busy = false;
+              state.cfg = cfg;
+              setStatus('ok', 'Synced');
+              renderAll();
+              resolve(cfg);
+            })
+            .withFailureHandler(function(err) {
+              state.busy = false;
+              var msg = (err && err.message) ? err.message : String(err || 'Error');
+              setStatus('bad', msg);
+              toast(msg);
+              resolve(null);
+            })
+            .adminUpdateAccess(state.adminUser, state.adminCode, action, payload || {});
+        });
+      }
+
+      function renderPicker(container, selectedArr, onChange) {
+        var html = '<div class="pill-row" style="margin-bottom:8px;"><span style="font-size:10px;font-weight:700;text-transform:uppercase;color:#86868B;">Presets:</span>';
+        PRESETS.forEach(function(p) {
+          var active = p.modules.length === selectedArr.length && p.modules.every(function(m) { return selectedArr.indexOf(m) !== -1; });
+          html += '<button type="button" class="preset-btn' + (active ? ' active' : '') + '" data-preset="' + p.id + '">' + esc(p.label) + '</button>';
+        });
+        html += '</div><div class="pill-row">';
+        ALL_MODS.forEach(function(m) {
+          var on = selectedArr.indexOf(m) !== -1;
+          html += '<button type="button" class="mod-btn' + (on ? ' on' : '') + '" data-mod="' + m + '"><span class="mod-chk">✓</span>' + esc(MOD_META[m].label) + '</button>';
+        });
+        html += '</div>';
+        container.innerHTML = html;
+
+        container.querySelectorAll('[data-preset]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var id = btn.getAttribute('data-preset');
+            var found = PRESETS.find(function(x) { return x.id === id; });
+            if (found) onChange(found.modules.slice());
+          });
+        });
+        container.querySelectorAll('[data-mod]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var m = btn.getAttribute('data-mod');
+            var has = selectedArr.indexOf(m) !== -1;
+            if (has && selectedArr.length <= 1) {
+              setStatus('warn', 'At least 1 module required');
+              return;
+            }
+            var next = has
+              ? ALL_MODS.filter(function(x) { return x !== m && selectedArr.indexOf(x) !== -1; })
+              : ALL_MODS.filter(function(x) { return x === m || selectedArr.indexOf(x) !== -1; });
+            onChange(next);
+          });
+        });
+      }
+
+      function renderNewPicker() {
+        var c = el('new-mods-count');
+        c.textContent = state.newMods.length === ALL_MODS.length
+          ? 'Full Access (' + ALL_MODS.length + '/' + ALL_MODS.length + ')'
+          : state.newMods.length + ' of ' + ALL_MODS.length + ' enabled';
+        renderPicker(el('new-mods-picker'), state.newMods, function(next) {
+          state.newMods = next;
+          renderNewPicker();
+        });
+      }
+
+      function renderAll() {
+        if (!state.cfg) return;
+        var cfg = state.cfg;
+        var users = cfg.users || [];
+        var liveByUser = cfg.liveDevicesByUser || {};
+
+        el('chk-require-code').checked = cfg.requireCode !== false;
+        el('gate-mode-label').textContent = cfg.requireCode !== false ? 'Private Gate' : 'Public Open';
+        el('master-user').value = cfg.adminUser || state.adminUser;
+
+        var activeCount = 0;
+        var onlineDevicesTotal = 0;
+        var flaggedList = [];
+        users.forEach(function(u) {
+          if (u.active) activeCount++;
+          var live = liveByUser[String(u.username || '').toLowerCase()] || [];
+          onlineDevicesTotal += live.length;
+          var r = evalRisk(u, live);
+          if (r.flagged) flaggedList.push({ user: u, risk: r });
+        });
+
+        el('kpi-total').textContent = String(users.length);
+        el('kpi-active-sub').textContent = activeCount + ' active · ' + (users.length - activeCount) + ' blocked';
+        el('kpi-online').textContent = String(onlineDevicesTotal);
+        el('kpi-flagged').textContent = String(flaggedList.length);
+        el('kpi-flag-card').className = 'kpi kpi-click' + (flaggedList.length > 0 ? ' alert' : '');
+        el('kpi-flag-sub').textContent = flaggedList.length > 0
+          ? 'Click to inspect flagged accounts'
+          : 'No sharing detected';
+
+        // Recording & Alerts panel sync
+        var hasSheet = !!(cfg.logSheetId);
+        var sp = el('sheet-status-pill');
+        sp.className = 'pill ' + (hasSheet ? 'pill-ok' : 'pill-gray');
+        sp.textContent = hasSheet ? 'Connected' : 'Not linked';
+        var connBar = el('sheet-connected-bar');
+        var createBar = el('sheet-create-bar');
+        if (hasSheet) {
+          connBar.classList.remove('hidden');
+          connBar.style.display = 'flex';
+          createBar.classList.add('hidden');
+          el('btn-open-sheet').href = cfg.logSheetUrl || ('https://docs.google.com/spreadsheets/d/' + cfg.logSheetId + '/edit');
+        } else {
+          connBar.classList.add('hidden');
+          connBar.style.display = 'none';
+          createBar.classList.remove('hidden');
+        }
+        if (document.activeElement !== el('inp-sheet-id')) {
+          el('inp-sheet-id').value = cfg.logSheetId || '';
+        }
+        el('chk-alert-sharing').checked = cfg.alertOnSharing !== false;
+        if (document.activeElement !== el('inp-alert-email')) {
+          el('inp-alert-email').value = cfg.alertEmail || '';
+        }
+        if (cfg.ownerEmail) {
+          el('inp-alert-email').placeholder = 'Default: ' + cfg.ownerEmail;
+        }
+
+        // Sharing Watch banner
+        var wb = el('watch-banner');
+        if (flaggedList.length > 0) {
+          wb.classList.remove('hidden');
+          var chips = flaggedList.map(function(item) {
+            var dot = item.risk.level === 'live_multi' ? '<span class="dot dot-red"></span>' : '';
+            var tag = item.risk.level === 'live_multi' ? (item.risk.liveCount + ' live') : (item.risk.deviceCount + ' dev');
+            return '<button type="button" class="watch-chip mono" data-inspect="' + esc(item.user.username) + '">' + dot + esc(item.user.username) + ' · ' + esc(tag) + '</button>';
+          }).join('');
+          wb.innerHTML = '<div><strong>⚠ Account Sharing Watch (' + flaggedList.length + ' flagged):</strong> Inspect devices, enable 1-Device-at-a-Time, or Block.</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + chips + '</div>';
+          wb.querySelectorAll('[data-inspect]').forEach(function(b) {
+            b.addEventListener('click', function() {
+              state.openDrawer = { kind: 'devices', username: b.getAttribute('data-inspect') };
+              state.filter = 'all';
+              syncFilterTabs();
+              renderUsers();
+            });
+          });
+        } else {
+          wb.classList.add('hidden');
+          wb.innerHTML = '';
+        }
+
+        renderNewPicker();
+        renderUsers();
+        renderAudit();
+      }
+
+      function syncFilterTabs() {
+        document.querySelectorAll('#filter-tabs .filter-tab').forEach(function(b) {
+          b.classList.toggle('active', b.getAttribute('data-filter') === state.filter);
+        });
+      }
+
+      function renderUsers() {
+        var cfg = state.cfg;
+        var users = (cfg && cfg.users) ? cfg.users : [];
+        var liveByUser = (cfg && cfg.liveDevicesByUser) ? cfg.liveDevicesByUser : {};
+        var q = state.search.trim().toLowerCase();
+
+        var filtered = users.filter(function(u) {
+          var live = liveByUser[String(u.username || '').toLowerCase()] || [];
+          var r = evalRisk(u, live);
+          if (state.filter === 'online' && live.length === 0) return false;
+          if (state.filter === 'flagged' && !r.flagged) return false;
+          if (state.filter === 'blocked' && u.active) return false;
+          if (!q) return true;
+          return (
+            String(u.username || '').toLowerCase().indexOf(q) !== -1 ||
+            String(u.name || '').toLowerCase().indexOf(q) !== -1 ||
+            String(u.email || '').toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        el('users-count').textContent = String(filtered.length);
+        var tbody = el('users-tbody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#86868B;">No matching users.</td></tr>';
+          return;
+        }
+
+        var rowsHtml = '';
+        filtered.forEach(function(u) {
+          var uname = u.username;
+          var live = liveByUser[String(uname || '').toLowerCase()] || [];
+          var liveIds = {};
+          live.forEach(function(d) { liveIds[d.deviceId] = true; });
+          var risk = evalRisk(u, live);
+          var mods = normMods(u.allowedModules);
+          var isFull = mods.length === ALL_MODS.length;
+          var drawerKind = (state.openDrawer && state.openDrawer.username === uname) ? state.openDrawer.kind : '';
+
+          var rowCls = drawerKind ? 'row-open' : (risk.flagged ? 'row-flagged' : '');
+          var nameBit = (u.name && u.name.toLowerCase() !== uname.toLowerCase())
+            ? ' <span style="color:#6E6E73;font-weight:500;">· ' + esc(u.name) + '</span>' : '';
+          var metaBit = (u.email || u.lastEmailedAt)
+            ? '<div style="margin-top:2px;font-size:10px;display:flex;flex-wrap:wrap;gap:8px;">' +
+              (u.email ? '<span class="mono" style="color:#86868B;">' + esc(u.email) + '</span>' : '') +
+              (u.lastEmailedAt ? '<span class="mono" style="color:#1D8348;">Emailed ' + esc(u.lastEmailedAt) + '</span>' : '') +
+              '</div>' : '';
+
+          var modsHtml = isFull
+            ? '<span class="pill pill-ok">Full Access</span>'
+            : mods.map(function(m) { return '<span class="pill pill-blue">' + esc(MOD_META[m].shortLabel) + '</span>'; }).join(' ');
+
+          var devBadge = '';
+          if (risk.level === 'live_multi') {
+            devBadge = '<span class="pill pill-red-solid"><span class="dot dot-white"></span>LIVE ×' + risk.liveCount + '</span>';
+          } else if (risk.level === 'flagged') {
+            devBadge = '<span class="pill pill-bad">⚠ Shared? (' + risk.deviceCount + ')</span>';
+          } else if (risk.level === 'watch') {
+            devBadge = '<span class="pill pill-warn">' + (risk.liveCount > 0 ? '<span class="dot dot-green"></span>' : '') + risk.deviceCount + ' dev</span>';
+          } else {
+            devBadge = '<span class="pill pill-gray">' + (risk.liveCount > 0 ? '<span class="dot dot-green"></span>' : '') + (risk.deviceCount === 0 ? '0' : risk.deviceCount + ' dev') + '</span>';
+          }
+          if (u.singleSession) {
+            devBadge += ' <span class="pill pill-blue" style="font-size:9px;">1-SES</span>';
+          }
+
+          rowsHtml += '<tr class="' + rowCls + '">' +
+            '<td><div><strong class="mono">' + esc(uname) + '</strong>' + nameBit + '</div>' + metaBit + '</td>' +
+            '<td><code class="code-tag mono">' + esc(u.code) + '</code></td>' +
+            '<td><button type="button" style="border:0;background:transparent;padding:0;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px;" data-act="open-mods" data-u="' + esc(uname) + '">' + modsHtml + '</button></td>' +
+            '<td><button type="button" style="border:0;background:transparent;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="' + esc(risk.reason) + '" data-act="open-dev" data-u="' + esc(uname) + '">' + devBadge + '</button></td>' +
+            '<td><span class="pill ' + (u.active ? 'pill-ok' : 'pill-bad') + '">' + (u.active ? 'ACTIVE' : 'BLOCKED') + '</span></td>' +
+            '<td class="mono" style="font-size:11px;color:#86868B;white-space:nowrap;">' + esc(u.lastSeen || 'Never') + '</td>' +
+            '<td style="text-align:right;white-space:nowrap;"><div class="actions-row">' +
+              '<button type="button" class="btn btn-sm ' + (drawerKind === 'email' ? 'btn-primary' : 'btn-blue-soft') + '" ' + (!u.active ? 'disabled' : '') + ' data-act="open-email" data-u="' + esc(uname) + '">Email</button>' +
+              '<button type="button" class="btn btn-sm ' + (drawerKind === 'modules' ? 'btn-primary' : 'btn-soft') + '" data-act="open-mods" data-u="' + esc(uname) + '">Modules</button>' +
+              '<button type="button" class="btn btn-sm btn-soft" data-act="copy" data-u="' + esc(uname) + '">Copy</button>' +
+              (WEB_APP_URL ? '<button type="button" class="btn btn-sm btn-soft" title="Copy 1-click magic link" data-act="link" data-u="' + esc(uname) + '">Link</button>' : '') +
+              '<button type="button" class="btn btn-sm ' + (u.active ? 'btn-warn' : 'btn-green') + '" data-act="toggle" data-u="' + esc(uname) + '">' + (u.active ? 'Block' : 'Unblock') + '</button>' +
+              '<button type="button" class="btn btn-sm btn-danger-ghost" title="Remove user" data-act="remove" data-u="' + esc(uname) + '">✕</button>' +
+            '</div></td></tr>';
+
+          if (drawerKind === 'devices') {
+            var devs = Array.isArray(u.devices) ? u.devices : [];
+            var devTable = devs.length === 0
+              ? '<div style="background:#F5F5F7;border-radius:10px;padding:10px 12px;font-size:11.5px;color:#6E6E73;">No devices recorded yet — devices appear automatically on their next sign-in.</div>'
+              : '<div class="table-wrap"><table><thead><tr><th>Device / Browser</th><th>Network / City</th><th>Device ID</th><th>First Seen</th><th>Last Seen</th><th style="text-align:right;">Logins</th></tr></thead><tbody>' +
+                devs.map(function(d) {
+                  var on = !!liveIds[d.id];
+                  return '<tr><td><strong>' + (on ? '<span class="pill pill-ok" style="margin-right:6px;"><span class="dot dot-green"></span>Online</span>' : '') + esc(d.label) + '</strong></td>' +
+                    '<td class="mono" style="font-size:10.5px;color:#515154;">' + esc(d.location || '—') + '</td>' +
+                    '<td class="mono" style="font-size:10.5px;color:#86868B;">' + esc(d.id) + '</td>' +
+                    '<td class="mono" style="color:#6E6E73;">' + esc(d.firstSeen) + '</td>' +
+                    '<td class="mono">' + esc(d.lastSeen) + '</td>' +
+                    '<td class="mono" style="text-align:right;font-weight:700;color:#0071E3;">' + esc(d.logins) + '</td></tr>';
+                }).join('') + '</tbody></table></div>';
+
+            rowsHtml += '<tr class="row-open"><td colspan="7"><div class="drawer">' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">' +
+                '<div><strong style="font-size:12.5px;">Devices for <span class="mono" style="color:#0071E3;">' + esc(uname) + '</span></strong>' +
+                (risk.flagged ? ' <span class="pill pill-bad" style="margin-left:6px;">' + esc(risk.reason) + '</span>' : '') +
+                '<div style="font-size:11px;color:#6E6E73;margin-top:2px;">Simultaneous <strong>LIVE ×2+</strong> is the strongest indicator of active account sharing.</div></div>' +
+                '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                  '<label style="display:inline-flex;align-items:center;gap:8px;background:#F5F5F7;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:600;">' +
+                    '<span class="switch"><input type="checkbox" ' + (u.singleSession ? 'checked' : '') + ' data-act="single-ses" data-u="' + esc(uname) + '" /><span class="slider"></span></span>' +
+                    '<span>1 Device at a Time</span></label>' +
+                  '<button type="button" class="btn btn-sm btn-soft" data-act="clear-dev" data-u="' + esc(uname) + '">Reset Devices</button>' +
+                  '<button type="button" class="btn btn-sm btn-outline" data-act="close-drawer">Close</button>' +
+                '</div>' +
+              '</div>' + devTable + '</div></td></tr>';
+          } else if (drawerKind === 'email') {
+            rowsHtml += '<tr class="row-open"><td colspan="7"><div class="drawer">' +
+              '<div style="margin-bottom:10px;"><strong style="font-size:12.5px;">Email Credentials to <span class="mono" style="color:#0071E3;">' + esc(u.name || uname) + '</span></strong>' +
+              '<div style="font-size:11px;color:#6E6E73;margin-top:2px;">Sent via your Google account with User, Access Code, allowed modules, and 1-click link.</div></div>' +
+              '<div class="grid-12">' +
+                '<label class="field c-5"><span>Recipient Email</span><input id="drawer-email" type="email" value="' + esc(state.draftEmail) + '" placeholder="name@company.com" /></label>' +
+                '<label class="field c-7"><span>Optional Note</span><input id="drawer-note" type="text" value="' + esc(state.draftNote) + '" placeholder="e.g. Here is your KiLIFE V2 access." /></label>' +
+              '</div>' +
+              '<div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">' +
+                '<button type="button" class="btn btn-sm btn-outline" data-act="close-drawer">Cancel</button>' +
+                '<button type="button" class="btn btn-sm btn-primary" data-act="send-email" data-u="' + esc(uname) + '">Send via Gmail</button>' +
+              '</div></div></td></tr>';
+          } else if (drawerKind === 'modules') {
+            rowsHtml += '<tr class="row-open"><td colspan="7"><div class="drawer">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+                '<div><strong style="font-size:12.5px;">Allowed Modules for <span class="mono" style="color:#0071E3;">' + esc(uname) + '</span></strong>' +
+                '<div style="font-size:11px;color:#6E6E73;">Takes effect on their next load or sign-in.</div></div>' +
+                '<span id="drawer-mods-count" class="mono" style="font-size:11px;color:#6E6E73;">' + state.draftMods.length + '/' + ALL_MODS.length + ' enabled</span>' +
+              '</div>' +
+              '<div id="drawer-mods-picker"></div>' +
+              '<div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">' +
+                '<button type="button" class="btn btn-sm btn-outline" data-act="close-drawer">Cancel</button>' +
+                '<button type="button" class="btn btn-sm btn-primary" data-act="save-mods" data-u="' + esc(uname) + '">Save Permissions</button>' +
+              '</div></div></td></tr>';
+          }
+        });
+
+        tbody.innerHTML = rowsHtml;
+
+        if (state.openDrawer && state.openDrawer.kind === 'modules') {
+          var mp = el('drawer-mods-picker');
+          if (mp) {
+            var onDrawerModsChange = function(next) {
+              state.draftMods = next;
+              var mc = el('drawer-mods-count');
+              if (mc) mc.textContent = next.length + '/' + ALL_MODS.length + ' enabled';
+              renderPicker(mp, state.draftMods, onDrawerModsChange);
+            };
+            renderPicker(mp, state.draftMods, onDrawerModsChange);
+          }
+        }
+
+        tbody.querySelectorAll('[data-act]').forEach(function(node) {
+          var act = node.getAttribute('data-act');
+          var uname = node.getAttribute('data-u') || '';
+          var findUser = function() { return users.find(function(x) { return x.username === uname; }); };
+
+          if (act === 'single-ses') {
+            node.addEventListener('change', function() {
+              var on = node.checked;
+              runAdmin('setUserSingleSession', { username: uname, singleSession: on }, 'Updating lock…').then(function(ok) {
+                if (ok) toast((on ? 'Enabled' : 'Disabled') + ' 1-Device-at-a-Time for "' + uname + '"');
+              });
+            });
+            return;
+          }
+
+          node.addEventListener('click', function() {
+            var u = findUser();
+            if (act === 'close-drawer') { state.openDrawer = null; renderUsers(); return; }
+            if (act === 'open-dev') {
+              state.openDrawer = (state.openDrawer && state.openDrawer.kind === 'devices' && state.openDrawer.username === uname) ? null : { kind: 'devices', username: uname };
+              renderUsers();
+            } else if (act === 'open-email' && u) {
+              if (state.openDrawer && state.openDrawer.kind === 'email' && state.openDrawer.username === uname) {
+                state.openDrawer = null;
+              } else {
+                state.openDrawer = { kind: 'email', username: uname };
+                state.draftEmail = u.email || '';
+                state.draftNote = '';
+              }
+              renderUsers();
+            } else if (act === 'open-mods' && u) {
+              if (state.openDrawer && state.openDrawer.kind === 'modules' && state.openDrawer.username === uname) {
+                state.openDrawer = null;
+              } else {
+                state.openDrawer = { kind: 'modules', username: uname };
+                state.draftMods = normMods(u.allowedModules);
+              }
+              renderUsers();
+            } else if (act === 'save-mods') {
+              runAdmin('setUserModules', { username: uname, allowedModules: state.draftMods }, 'Saving modules…').then(function(ok) {
+                if (ok) { state.openDrawer = null; renderUsers(); toast('Updated modules for "' + uname + '"'); }
+              });
+            } else if (act === 'send-email') {
+              var to = (el('drawer-email').value || '').trim();
+              var note = (el('drawer-note').value || '').trim();
+              if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+                setStatus('bad', 'Invalid email address');
+                return;
+              }
+              runAdmin('sendUserEmail', { username: uname, email: to, note: note }, 'Sending via Gmail…').then(function(ok) {
+                if (ok) { state.openDrawer = null; renderUsers(); toast('Emailed credentials to ' + to); }
+              });
+            } else if (act === 'clear-dev') {
+              runAdmin('clearUserDevices', { username: uname }, 'Resetting devices…').then(function(ok) {
+                if (ok) toast('Reset tracked devices for "' + uname + '"');
+              });
+            } else if (act === 'copy' && u) {
+              var txt = 'KiLIFE V2 Estimator\nUser: ' + u.username + '\nAccess Code: ' + u.code +
+                (WEB_APP_URL ? '\nLink: ' + WEB_APP_URL + '?user=' + encodeURIComponent(u.username) + '&key=' + encodeURIComponent(u.code) : '');
+              copyText(txt, 'Copied login for "' + u.username + '"');
+            } else if (act === 'link' && u && WEB_APP_URL) {
+              var url = WEB_APP_URL + '?user=' + encodeURIComponent(u.username) + '&key=' + encodeURIComponent(u.code);
+              copyText(url, 'Copied 1-click link for "' + u.username + '"');
+            } else if (act === 'toggle' && u) {
+              runAdmin('toggleUser', { username: uname }, u.active ? 'Blocking…' : 'Unblocking…').then(function(ok) {
+                if (ok) toast((u.active ? 'Blocked "' : 'Unblocked "') + uname + '"');
+              });
+            } else if (act === 'remove') {
+              if (state.openDrawer && state.openDrawer.username === uname) state.openDrawer = null;
+              runAdmin('removeUser', { username: uname }, 'Removing…').then(function(ok) {
+                if (ok) toast('Removed "' + uname + '"');
+              });
+            }
+          });
+        });
+      }
+
+      function renderAudit() {
+        var log = (state.cfg && Array.isArray(state.cfg.audit)) ? state.cfg.audit : [];
+        var box = el('audit-box');
+        if (log.length === 0) {
+          box.innerHTML = '<div style="padding:22px;text-align:center;font-size:12px;color:#86868B;">No activity recorded yet.</div>';
+          return;
+        }
+        box.innerHTML = log.map(function(a) {
+          var badges = '';
+          if (a.role === 'admin') badges += ' <span class="pill pill-blue" style="font-size:9px;">Admin</span>';
+          if (a.event === 'denied') badges += ' <span class="pill pill-warn" style="font-size:9px;">Denied</span>';
+          if (a.event === 'emailed') badges += ' <span class="pill pill-ok" style="font-size:9px;">Emailed</span>';
+          if (a.event === 'concurrent') badges += ' <span class="pill pill-red-solid" style="font-size:9px;">MULTI-DEVICE</span>';
+          if (a.event === 'kicked') badges += ' <span class="pill pill-bad" style="font-size:9px;">KICKED</span>';
+          var sub = esc(a.username) + (a.device ? ' · ' + esc(a.device) : '') + (a.location ? ' · ' + esc(a.location) : '');
+          return '<div class="audit-item"><div style="min-width:0;"><div style="font-size:12px;font-weight:600;">' +
+            esc(a.name || a.username) + badges +
+            '</div><div class="mono" style="font-size:10px;color:#86868B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub +
+            '</div></div><div class="mono" style="font-size:10px;color:#6E6E73;white-space:nowrap;">' + esc(a.ts) + '</div></div>';
+        }).join('');
+      }
+
+      // Wire links
+      if (WEB_APP_URL) {
+        el('gate-est-link').href = WEB_APP_URL;
+        el('btn-open-est').href = WEB_APP_URL;
+      } else {
+        el('gate-est-link').classList.add('hidden');
+        el('btn-open-est').classList.add('hidden');
+      }
+
+      // Gate interactions
+      el('gate-show').addEventListener('change', function() {
+        el('gate-code').type = el('gate-show').checked ? 'text' : 'password';
+      });
+
+      function attemptAdminLogin(u, c, isAuto) {
+        if (!u || !c) {
+          if (!isAuto) {
+            el('gate-status').className = 'err';
+            el('gate-status').textContent = 'Enter your Owner Admin User and Access Code.';
+          }
+          return;
+        }
+        el('gate-submit').disabled = true;
+        el('gate-status').className = '';
+        el('gate-status').textContent = 'Verifying Owner Admin…';
+        google.script.run
+          .withSuccessHandler(function(cfg) {
+            el('gate-submit').disabled = false;
+            state.adminUser = u;
+            state.adminCode = c;
+            state.cfg = cfg;
+            sSS.set(SS_U, u);
+            sSS.set(SS_C, c);
+            el('adm-gate').classList.add('hidden');
+            el('adm-app').classList.remove('hidden');
+            el('master-code').value = '';
+            el('master-code').type = 'password';
+            el('btn-toggle-master').textContent = 'Show';
+            renderAll();
+          })
+          .withFailureHandler(function(err) {
+            el('gate-submit').disabled = false;
+            sSS.del(SS_U);
+            sSS.del(SS_C);
+            el('gate-status').className = 'err';
+            el('gate-status').textContent = (err && err.message) ? err.message : 'Unauthorized admin credentials.';
+          })
+          .adminUpdateAccess(u, c, 'get', {});
+      }
+
+      el('gate-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        attemptAdminLogin(el('gate-user').value.trim(), el('gate-code').value.trim(), false);
+      });
+
+      // Top bar & forms
+      var autoTimer = null;
+      function syncAutoRefresh() {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        if (el('chk-auto-refresh').checked && state.adminUser && state.adminCode) {
+          autoTimer = setInterval(function() {
+            if (!state.busy && document.visibilityState === 'visible') {
+              runAdmin('get', {}, 'Auto-sync…');
+            }
+          }, 30000);
+        }
+      }
+      el('chk-auto-refresh').addEventListener('change', function() {
+        syncAutoRefresh();
+        toast(el('chk-auto-refresh').checked ? 'Auto-refresh ON (every 30s)' : 'Auto-refresh OFF');
+      });
+
+      el('kpi-online-card').addEventListener('click', function() {
+        state.filter = state.filter === 'online' ? 'all' : 'online';
+        syncFilterTabs();
+        renderUsers();
+        var sec = el('users-section');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      el('kpi-flag-card').addEventListener('click', function() {
+        state.filter = state.filter === 'flagged' ? 'all' : 'flagged';
+        syncFilterTabs();
+        renderUsers();
+        var sec = el('users-section');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      el('btn-refresh').addEventListener('click', function() {
+        runAdmin('get', {}, 'Refreshing live status…').then(function(ok) { if (ok) toast('Live status updated'); });
+      });
+      el('btn-lock').addEventListener('click', function() {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        el('chk-auto-refresh').checked = false;
+        sSS.del(SS_U);
+        sSS.del(SS_C);
+        state.adminUser = '';
+        state.adminCode = '';
+        state.cfg = null;
+        state.openDrawer = null;
+        el('gate-code').value = '';
+        el('gate-status').className = '';
+        el('gate-status').textContent = 'Locked.';
+        el('adm-app').classList.add('hidden');
+        el('adm-gate').classList.remove('hidden');
+      });
+
+      // Recording & Alerts actions
+      el('btn-create-sheet').addEventListener('click', function() {
+        runAdmin('createLogSheet', {}, 'Creating private Google Sheet…').then(function(ok) {
+          if (ok) toast('Created & linked private Google Sheet!');
+        });
+      });
+      el('btn-link-sheet').addEventListener('click', function() {
+        var raw = el('inp-sheet-id').value.trim();
+        if (!raw) { setStatus('bad', 'Paste a Sheet URL or ID first'); return; }
+        runAdmin('setMonitoringSettings', { logSheetId: raw }, 'Linking Google Sheet…').then(function(ok) {
+          if (ok) toast('Linked Google Sheet log!');
+        });
+      });
+      el('btn-unlink-sheet').addEventListener('click', function() {
+        runAdmin('setMonitoringSettings', { logSheetId: '' }, 'Unlinking Sheet…').then(function(ok) {
+          if (ok) toast('Unlinked Google Sheet');
+        });
+      });
+      el('chk-alert-sharing').addEventListener('change', function() {
+        var on = el('chk-alert-sharing').checked;
+        runAdmin('setMonitoringSettings', { alertOnSharing: on }, 'Saving alert setting…').then(function(ok) {
+          if (ok) toast(on ? 'Gmail sharing alerts enabled' : 'Gmail sharing alerts paused');
+        });
+      });
+      el('btn-save-alert').addEventListener('click', function() {
+        var em = el('inp-alert-email').value.trim();
+        if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+          setStatus('bad', 'Invalid alert email');
+          return;
+        }
+        runAdmin('setMonitoringSettings', { alertEmail: em }, 'Saving alert email…').then(function(ok) {
+          if (ok) toast(em ? ('Alerts will email ' + em) : 'Alerts reset to owner Gmail');
+        });
+      });
+      el('btn-test-monitor').addEventListener('click', function() {
+        runAdmin('testMonitoringAlert', {}, 'Testing Gmail alert & Sheet…').then(function(ok) {
+          if (ok) toast('Test alert & Sheet row sent!');
+        });
+      });
+
+      el('chk-require-code').addEventListener('change', function() {
+        runAdmin('setRequireCode', { requireCode: el('chk-require-code').checked }, 'Updating gate…');
+      });
+
+      el('btn-gen-code').addEventListener('click', function() {
+        el('new-code').value = genCode(el('new-user').value || el('new-name').value);
+      });
+
+      el('add-user-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var u = el('new-user').value.trim();
+        var n = el('new-name').value.trim() || u;
+        var em = el('new-email').value.trim();
+        var c = el('new-code').value.trim();
+        var sendMail = el('new-send-email').checked;
+        if (!u || !c) { setStatus('bad', 'User and Code required'); return; }
+        if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { setStatus('bad', 'Invalid email address'); return; }
+
+        runAdmin('addUser', { username: u, name: n, email: em, code: c, allowedModules: state.newMods }, 'Adding user…').then(function(res) {
+          if (!res) return;
+          var done = function(emailed) {
+            el('new-user').value = '';
+            el('new-name').value = '';
+            el('new-email').value = '';
+            el('new-code').value = '';
+            state.newMods = ALL_MODS.slice();
+            renderNewPicker();
+            toast(emailed ? ('Saved "' + u + '" & emailed ' + em) : ('Saved access for "' + u + '"'));
+          };
+          if (em && sendMail) {
+            runAdmin('sendUserEmail', { username: u, email: em }, 'Sending via Gmail…').then(function(m) { done(!!m); });
+          } else {
+            done(false);
+          }
+        });
+      });
+
+      el('user-search').addEventListener('input', function() {
+        state.search = el('user-search').value;
+        renderUsers();
+      });
+
+      document.querySelectorAll('#filter-tabs .filter-tab').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          state.filter = btn.getAttribute('data-filter') || 'all';
+          syncFilterTabs();
+          renderUsers();
+        });
+      });
+
+      el('btn-clear-audit').addEventListener('click', function() {
+        runAdmin('clearAudit', {}, 'Clearing log…').then(function(ok) { if (ok) toast('Cleared login activity'); });
+      });
+
+      el('btn-toggle-master').addEventListener('click', function() {
+        var inp = el('master-code');
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        el('btn-toggle-master').textContent = show ? 'Hide' : 'Show';
+      });
+
+      el('master-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var nu = el('master-user').value.trim();
+        var nc = el('master-code').value.trim();
+        if (nu.length < 2 || nc.length < 4) {
+          setStatus('bad', 'Admin User (2+) & new Code (4+) required');
+          return;
+        }
+        runAdmin('setAdminCreds', { newAdminUser: nu, newAdminCode: nc }, 'Updating admin…').then(function(ok) {
+          if (ok) {
+            state.adminUser = ok.adminUser;
+            state.adminCode = nc;
+            sSS.set(SS_U, ok.adminUser);
+            sSS.set(SS_C, nc);
+            el('master-code').value = '';
+            el('master-code').type = 'password';
+            el('btn-toggle-master').textContent = 'Show';
+            toast('Updated Owner Admin login (' + ok.adminUser + ')');
+          }
+        });
+      });
+
+      // Auto-restore admin session within same browser tab session
+      var savedU = sSS.get(SS_U);
+      var savedC = sSS.get(SS_C);
+      if (savedU && savedC) {
+        el('gate-user').value = savedU;
+        attemptAdminLogin(savedU, savedC, true);
+      }
+    })();
+  </script>
+</body>
+</html>

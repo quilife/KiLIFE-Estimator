@@ -1,0 +1,33 @@
+{
+  "name": "ph-csa-estimator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "KiLIFE V2 \u2014 Philippine Civil, Structural & Architectural Construction Cost Estimator (Hybrid Private & DPWH DUPA)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:gas": "tsc -b && vite build --mode gas && node scripts/build-gas.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build:cloudflare": "tsc -b && vite build --mode cloudflare --outDir dist-cloudflare"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "motion": "^14.14.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}
