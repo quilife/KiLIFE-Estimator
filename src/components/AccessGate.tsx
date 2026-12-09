@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Compass, Eye, EyeOff, Lock, Shield, ShieldCheck } from 'lucide-react';
-import { ENV_ADMIN_USER } from '../utils/accessService';
+import { ENV_ADMIN_USER, isCfRuntime } from '../utils/accessService';
 import { APPLE_REDUCED_TRANSITION, APPLE_SPRING_DEFAULT } from '../utils/applePhysics';
 
 interface AccessGateProps {
@@ -124,8 +124,8 @@ export const AccessGate: React.FC<AccessGateProps> = ({
           </button>
         </form>
 
-        {/* Local Dev Preview Hint (hidden automatically when running on Google Apps Script) */}
-        {!isGas && (
+        {/* Local Dev Preview Hint (only when running on your own PC; hidden on Google Apps Script and Cloudflare) */}
+        {!isGas && !isCfRuntime() && (
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F5F5F7] px-3 py-2.5 text-[11px] text-[#515154]">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
             <div>
