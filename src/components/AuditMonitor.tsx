@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, History, Loader2, RefreshCw, Search } from 'lucide-react';
+import { Download, Flag, History, Loader2, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import { fetchAuditLog, type AuditLogResult, type AuditLogRow } from '../utils/accessService';
 
 const EVENT_META: Record<AuditLogRow['event'], { label: string; cls: string }> = {
@@ -126,9 +126,13 @@ export const AuditMonitor: React.FC<{ adminUser: string; adminCode: string; user
     { label: 'Logins today', value: s?.loginsToday },
     { label: 'Failed today', value: s?.failedToday, alert: (s?.failedToday ?? 0) > 0 },
     { label: 'Lockouts (24h)', value: s?.lockouts24h, alert: (s?.lockouts24h ?? 0) > 0 },
-    { label: 'Sharing flags (7d)', value: s?.flags7d, alert: (s?.flags7d ?? 0) > 0 },
+    { label: 'Flagged accounts', value: s?.flaggedUsers, alert: (s?.flaggedUsers ?? 0) > 0 },
+    { label: 'Suspicious IPs (24h)', value: s?.suspiciousIps, alert: (s?.suspiciousIps ?? 0) > 0 },
+    { label: 'Multi-device (7d)', value: s?.flags7d, alert: (s?.flags7d ?? 0) > 0 },
     { label: 'People online now', value: s?.onlineUsers },
   ];
+  const flagUsers = data?.flags?.users ?? [];
+  const flagIps = data?.flags?.ips ?? [];
 
   return (
     <section className="space-y-3">
@@ -153,7 +157,7 @@ export const AuditMonitor: React.FC<{ adminUser: string; adminCode: string; user
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-xl bg-[#F5F5F7] px-3 py-2.5 ring-1 ring-black/[0.05]">
             <div className="text-[11px] text-[#6E6E73]">{t.label}</div>
@@ -161,6 +165,46 @@ export const AuditMonitor: React.FC<{ adminUser: string; adminCode: string; user
           </div>
         ))}
       </div>
+
+      {(flagUsers.length > 0 || flagIps.length > 0) && (
+        <div className="space-y-2 rounded-2xl border border-[#D70015]/20 bg-[#FFF8F8] p-3">
+          <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#1D1D1F]">
+            <Flag className="h-3.5 w-3.5 text-[#D70015]" /> Needs a look
+            <span className="font-normal text-[#86868B]">Click a name or IP to see its activity</span>
+          </div>
+          <ul className="space-y-1.5">
+            {flagUsers.map((u) => (
+              <li key={u.username} className="flex flex-wrap items-start gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-black/[0.05]">
+                <span className={`mt-0.5 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${u.level === 'flag' ? 'bg-[#D70015] text-white' : 'bg-[#FFF4EB] text-[#B85000]'}`}>
+                  {u.level === 'flag' ? 'Flagged' : 'Watch'}
+                </span>
+                <button type="button" onClick={() => { setUser(u.username); setEvent(''); setRange('30d'); }} className="mt-0.5 text-[12px] font-semibold text-[#0071E3] hover:underline">
+                  {u.username}
+                </button>
+                <span className="min-w-0 flex-1 text-[12px] text-[#424245]">{u.reasons.join(' · ')}</span>
+                <span className="font-mono-num text-[11px] text-[#86868B]">last {fmtTime(u.lastSeen)}</span>
+              </li>
+            ))}
+            {flagIps.map((x) => (
+              <li key={x.ip} className="flex flex-wrap items-start gap-2 rounded-lg bg-white px-3 py-2 ring-1 ring-black/[0.05]">
+                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#1D1D1F] px-2 py-0.5 text-[10.5px] font-medium text-white">
+                  <ShieldAlert className="h-3 w-3" /> Suspicious IP
+                </span>
+                <button type="button" onClick={() => { setQ(x.ip); setUser(''); setEvent('failed'); setRange('today'); }} className="mt-0.5 font-mono-num text-[12px] font-semibold text-[#0071E3] hover:underline">
+                  {x.ip}
+                </button>
+                <span className="min-w-0 flex-1 text-[12px] text-[#424245]">
+                  {x.fails} failed logins in 24 hours trying {x.usernames.length} usernames ({x.usernames.join(', ')}){x.location ? ` · ${x.location}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] leading-relaxed text-[#86868B]">
+            Flagged: 2+ cities in 24 hours, 2+ countries in 30 days, or 8+ networks in 7 days. Watch: 5–7 networks in 7 days (phones on mobile data change networks often).
+            If someone is sharing their login, change their access code or use Block in the list above.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <select value={event} onChange={(e) => setEvent(e.target.value)} className="apple-input rounded-lg px-2.5 py-1.5 text-xs" aria-label="Event type">

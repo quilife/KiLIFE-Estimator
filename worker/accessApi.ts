@@ -120,13 +120,15 @@ async function clearFails(env: Env, ip: string) {
 }
 
 function deviceFrom(body: Record<string, unknown>, req: Request): Partial<ClientDeviceInfo> {
+  // Location comes from Cloudflare's own network data, never from the browser (can't be faked)
   const country = req.headers.get('cf-ipcountry') || '';
   const city = (req as Request & { cf?: { city?: string } }).cf?.city || '';
+  const trusted = [city, country].filter(Boolean).join(', ');
   return {
     deviceId: String(body.deviceId ?? '').slice(0, 80),
     deviceLabel: String(body.deviceLabel ?? '').slice(0, 120),
     sessionId: String(body.sessionId ?? '').slice(0, 80),
-    location: String(body.location || [city, country].filter(Boolean).join(', ')).slice(0, 80),
+    location: String(trusted || body.location || '').slice(0, 80),
   };
 }
 
@@ -257,7 +259,105 @@ async function auditQuery(env: Env, body: Record<string, unknown>) {
     flags7d: await count("event IN ('concurrent','kicked')", Date.now() - 7 * 86400000),
     onlineUsers,
   };
-  return { rows: rows.slice(0, limit), hasMore, summary };
+  const flags = await computeFlags(env);
+  return { rows: rows.slice(0, limit), hasMore, summary: { ...summary, flaggedUsers: flags.users.filter((u) => u.level === 'flag').length, suspiciousIps: flags.ips.length }, flags };
+}
+
+/* ---------- IP & location flags ---------- */
+
+export const FLAG_RULES = {
+  manyIpsWatch: 5, // distinct IPs in 7 days → watch
+  manyIpsFlag: 8, // distinct IPs in 7 days → flag
+  placesPerDay: 2, // distinct cities within 24 hours → flag
+  countries30d: 2, // distinct countries in 30 days → flag
+  badIpFails: 5, // failed logins from one IP in 24 hours…
+  badIpUsers: 2, // …trying at least this many usernames → suspicious IP
+};
+
+export interface UserFlag {
+  username: string;
+  level: 'flag' | 'watch';
+  reasons: string[];
+  ips7d: number;
+  places24h: string[];
+  countries30d: string[];
+  lastSeen: number;
+}
+
+export interface IpFlag {
+  ip: string;
+  fails: number;
+  usernames: string[];
+  location: string;
+  lastSeen: number;
+}
+
+const countryOf = (loc: string) => (loc.includes(',') ? loc.split(',').pop()!.trim() : loc.trim());
+
+export async function computeFlags(env: Env, now = Date.now()): Promise<{ users: UserFlag[]; ips: IpFlag[] }> {
+  const logins = (
+    await env.DB.prepare("SELECT username, ip, location, ts FROM audit_log WHERE event IN ('login','login_admin') AND ts >= ?")
+      .bind(now - 30 * 86400000)
+      .all<{ username: string; ip: string; location: string; ts: number }>()
+  ).results ?? [];
+  const byUser = new Map<string, typeof logins>();
+  for (const r of logins) {
+    const k = (r.username || '').toLowerCase();
+    if (!k) continue;
+    byUser.set(k, [...(byUser.get(k) ?? []), r]);
+  }
+  const users: UserFlag[] = [];
+  for (const [, rs] of byUser) {
+    const ips7 = new Set(rs.filter((r) => r.ts >= now - 7 * 86400000).map((r) => r.ip).filter(Boolean));
+    const places = Array.from(new Set(rs.filter((r) => r.ts >= now - 86400000).map((r) => r.location).filter(Boolean)));
+    const countries = Array.from(new Set(rs.map((r) => countryOf(r.location || '')).filter(Boolean)));
+    const reasons: string[] = [];
+    let level: UserFlag['level'] | null = null;
+    if (places.length >= FLAG_RULES.placesPerDay) {
+      reasons.push(`${places.length} places in 24 hours: ${places.join(' / ')}`);
+      level = 'flag';
+    }
+    if (countries.length >= FLAG_RULES.countries30d) {
+      reasons.push(`${countries.length} countries in 30 days: ${countries.join(', ')}`);
+      level = 'flag';
+    }
+    if (ips7.size >= FLAG_RULES.manyIpsFlag) {
+      reasons.push(`${ips7.size} different networks (IPs) in 7 days`);
+      level = 'flag';
+    } else if (ips7.size >= FLAG_RULES.manyIpsWatch) {
+      reasons.push(`${ips7.size} different networks (IPs) in 7 days`);
+      level = level ?? 'watch';
+    }
+    if (level) {
+      users.push({
+        username: rs[rs.length - 1].username,
+        level,
+        reasons,
+        ips7d: ips7.size,
+        places24h: places,
+        countries30d: countries,
+        lastSeen: Math.max(...rs.map((r) => r.ts)),
+      });
+    }
+  }
+  users.sort((a, b) => (a.level === b.level ? b.lastSeen - a.lastSeen : a.level === 'flag' ? -1 : 1));
+
+  const fails = (
+    await env.DB.prepare("SELECT ip, username, location, ts FROM audit_log WHERE event IN ('denied','admin_denied','locked_out') AND ts >= ?")
+      .bind(now - 86400000)
+      .all<{ ip: string; username: string; location: string; ts: number }>()
+  ).results ?? [];
+  const byIp = new Map<string, typeof fails>();
+  for (const r of fails) if (r.ip) byIp.set(r.ip, [...(byIp.get(r.ip) ?? []), r]);
+  const ips: IpFlag[] = [];
+  for (const [ip, rs] of byIp) {
+    const names = Array.from(new Set(rs.map((r) => (r.username || '(blank)').toLowerCase())));
+    if (rs.length >= FLAG_RULES.badIpFails && names.length >= FLAG_RULES.badIpUsers) {
+      ips.push({ ip, fails: rs.length, usernames: names.slice(0, 8), location: rs[rs.length - 1].location || '', lastSeen: Math.max(...rs.map((r) => r.ts)) });
+    }
+  }
+  ips.sort((a, b) => b.fails - a.fails);
+  return { users, ips };
 }
 
 export async function handleAccessApi(req: Request, env: Env, path: string): Promise<Response> {

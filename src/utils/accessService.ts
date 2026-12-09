@@ -1338,7 +1338,11 @@ export interface AuditLogRow {
 export interface AuditLogResult {
   rows: AuditLogRow[];
   hasMore: boolean;
-  summary: { loginsToday: number; failedToday: number; lockouts24h: number; flags7d: number; onlineUsers: number };
+  summary: { loginsToday: number; failedToday: number; lockouts24h: number; flags7d: number; onlineUsers: number; flaggedUsers?: number; suspiciousIps?: number };
+  flags?: {
+    users: { username: string; level: 'flag' | 'watch'; reasons: string[]; ips7d: number; places24h: string[]; countries30d: string[]; lastSeen: number }[];
+    ips: { ip: string; fails: number; usernames: string[]; location: string; lastSeen: number }[];
+  };
 }
 
 /** Cloudflare only: permanent, filterable audit log (admin login required) */
@@ -1350,7 +1354,7 @@ export async function fetchAuditLog(
 ): Promise<AuditLogResult> {
   const r = await cfPost<AuditLogResult>('/api/access/audit', { adminUser, adminCode, filters, ...opts });
   if (!r.ok) throw new Error(r.error || 'Could not load the activity log');
-  return { rows: r.rows ?? [], hasMore: Boolean(r.hasMore), summary: r.summary };
+  return { rows: r.rows ?? [], hasMore: Boolean(r.hasMore), summary: r.summary, flags: r.flags };
 }
 
 export async function adminUpdateAccess(

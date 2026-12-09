@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from './index';
-import type { D1Like, Env } from './accessApi';
+import { computeFlags, type D1Like, type Env } from './accessApi';
 
 /** Real in-memory SQLite (node:sqlite) wrapped in the D1 calls the API uses */
 function fakeDb(): D1Like & { rows: Map<string, string>; db: DatabaseSync } {
@@ -167,5 +167,59 @@ describe('Cloudflare login & admin API', () => {
     await call('/api/access/verify', { username: 'x', code: 'again' }, '9.9.9.9');
     const r = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'Secret-123', filters: { event: 'failed' } }));
     expect(r.body.rows.some((x: { event: string; ip: string }) => x.event === 'locked_out' && x.ip === '9.9.9.9')).toBe(true);
+  });
+
+  it('flags accounts by places, countries and networks, and flags guessing IPs', async () => {
+    // create tables via one call
+    await call('/api/access/verify', { username: 'razor', code: 'Secret-123' });
+    const now = Date.now();
+    const ins = (event: string, user: string, ip: string, loc: string, agoH: number) =>
+      env.DB.db.prepare('INSERT INTO audit_log (ts, event, username, role, detail, ip, location, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(now - agoH * 3600000, event, user, 'guest', '', ip, loc, '');
+    // juan: Manila and Cebu on the same day → flag
+    ins('login', 'juan', '10.0.0.1', 'Manila, PH', 2);
+    ins('login', 'juan', '10.0.0.2', 'Cebu City, PH', 5);
+    // maria: 6 IPs in 7 days, same city → watch only
+    for (let i = 0; i < 6; i++) ins('login', 'maria', `20.0.0.${i}`, 'Quezon City, PH', 24 * i + 1);
+    // pedro: PH and SG within 30 days → flag
+    ins('login', 'pedro', '30.0.0.1', 'Makati, PH', 24 * 10);
+    ins('login', 'pedro', '30.0.0.2', 'Singapore, SG', 24 * 3);
+    // ana: one place, one IP → no flag
+    ins('login', 'ana', '40.0.0.1', 'Pasig, PH', 1);
+    ins('login', 'ana', '40.0.0.1', 'Pasig, PH', 3);
+    // guesser IP tries several users
+    for (const u of ['juan', 'maria', 'admin', 'test', 'juan']) ins('denied', u, '66.6.6.6', 'Somewhere, US', 1);
+    // one person mistyping their own code a few times → not suspicious
+    for (let i = 0; i < 4; i++) ins('denied', 'ana', '40.0.0.1', 'Pasig, PH', 1);
+
+    const f = await computeFlags(env);
+    const by = Object.fromEntries(f.users.map((u) => [u.username, u]));
+    expect(by.juan.level).toBe('flag');
+    expect(by.juan.reasons.join(' ')).toMatch(/2 places in 24 hours/);
+    expect(by.maria.level).toBe('watch');
+    expect(by.pedro.level).toBe('flag');
+    expect(by.pedro.countries30d.sort()).toEqual(['PH', 'SG']);
+    expect(by.ana).toBeUndefined();
+    expect(f.ips.map((i) => i.ip)).toEqual(['66.6.6.6']);
+    expect(f.ips[0].usernames.length).toBeGreaterThanOrEqual(2);
+
+    const r = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'Secret-123' }));
+    expect(r.body.summary.flaggedUsers).toBe(2);
+    expect(r.body.summary.suspiciousIps).toBe(1);
+    expect(r.body.flags.users[0].level).toBe('flag');
+  });
+
+  it('takes the location from Cloudflare, not from the browser', async () => {
+    await call('/api/access/verify', { username: 'razor', code: 'Secret-123', location: 'Fake City, ZZ', sessionId: 'x1' });
+    const r = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'Secret-123' }));
+    // no Cloudflare data in tests → falls back; with cf-ipcountry it must win
+    const req = new Request('https://kilife.test/api/access/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', 'cf-ipcountry': 'PH' },
+      body: JSON.stringify({ username: 'razor', code: 'Secret-123', location: 'Fake City, ZZ', sessionId: 'x2' }),
+    });
+    await worker.fetch(req, env);
+    const r2 = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'Secret-123' }));
+    expect(r.body.rows.length).toBeGreaterThan(0);
+    expect(r2.body.rows.find((x: { ip: string }) => x.ip === '1.2.3.4').location).toBe('PH');
   });
 });
