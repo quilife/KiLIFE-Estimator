@@ -260,7 +260,7 @@ function StationSegmentCard({
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-[#EEF5FF] px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#005CC5]">
+          <span className="font-mono-num text-[13px] font-medium text-[#1D1D1F]">
             {computedLabel}
           </span>
           <button
@@ -460,13 +460,13 @@ export const RoadCalculatorForms: React.FC<RoadCalculatorFormsProps> = ({
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+            <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
               Road Stationing Schedule ({entries.length} Segment{entries.length === 1 ? '' : 's'})
             </span>
             <button
               type="button"
               onClick={addSeg}
-              className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-3 py-1 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+              className="btn-press inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Station Segment
@@ -598,13 +598,13 @@ export const RoadCalculatorForms: React.FC<RoadCalculatorFormsProps> = ({
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+            <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
               Station Segments — {ROAD_BASE_LABELS[v.courseType].short}
             </span>
             <button
               type="button"
               onClick={addSeg}
-              className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-3 py-1 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+              className="btn-press inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Station Segment
@@ -735,13 +735,13 @@ export const RoadCalculatorForms: React.FC<RoadCalculatorFormsProps> = ({
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+            <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
               Carriageway Station Segments ({entries.length})
             </span>
             <button
               type="button"
               onClick={addSeg}
-              className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-3 py-1 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+              className="btn-press inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Station Segment
@@ -982,13 +982,13 @@ export const RoadCalculatorForms: React.FC<RoadCalculatorFormsProps> = ({
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+            <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
               {ROAD_DRAINAGE_LABELS[v.drainageType].short} Schedule ({entries.length})
             </span>
             <button
               type="button"
               onClick={addSeg}
-              className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-3 py-1 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+              className="btn-press inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
               <Plus className="h-3.5 w-3.5" />
               {isRcpc ? 'Add Crossing' : 'Add Slope Segment'}
@@ -1195,13 +1195,13 @@ export const RoadCalculatorForms: React.FC<RoadCalculatorFormsProps> = ({
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+          <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
             {meta.short} Station Schedule ({entries.length})
           </span>
           <button
             type="button"
             onClick={addSeg}
-            className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-3 py-1 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+            className="btn-press inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Segment

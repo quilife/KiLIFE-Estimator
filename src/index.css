@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme {
+  --font-mono: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+}
+
 @layer base {
   :root {
     /* Apple HIG Light System Palette — calm, high-clarity studio canvas */
@@ -91,13 +95,30 @@
 
 .apple-caption {
   line-height: 1.35;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
 
-.font-mono-num {
-  font-family:
-    ui-monospace, 'SF Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+.font-mono-num,
+.font-mono {
   font-variant-numeric: tabular-nums;
+}
+
+/* Signature: mark tags drawn like callouts on structural drawings (C1, B1, W1) */
+.mark-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid rgba(29, 29, 31, 0.55);
+  border-radius: 3px;
+  background: #ffffff;
+  color: #1d1d1f;
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tabular-nums {

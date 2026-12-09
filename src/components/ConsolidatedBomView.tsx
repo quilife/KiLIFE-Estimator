@@ -83,7 +83,7 @@ export const ConsolidatedBomView: React.FC<ConsolidatedBomViewProps> = ({
             type="button"
             disabled={bom.length === 0}
             onClick={() => window.print()}
-            className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4] disabled:opacity-45"
+            className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-45"
           >
             <Printer className="h-3.5 w-3.5" />
             Print List
@@ -157,7 +157,7 @@ export const ConsolidatedBomView: React.FC<ConsolidatedBomViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold text-[#86868B]">
                   <th className="px-5 py-3">Material Description</th>
                   <th className="px-3 py-3 text-right">Raw Qty</th>
                   <th className="px-3 py-3 text-right">Order Qty</th>
@@ -264,7 +264,7 @@ export const ConsolidatedBomView: React.FC<ConsolidatedBomViewProps> = ({
               </tbody>
               <tfoot>
                 <tr className="border-t border-black/[0.1] bg-[#EEF5FF]/70 font-bold text-[#1D1D1F]">
-                  <td colSpan={4} className="apple-caption px-5 py-3.5 text-right text-[11px] uppercase text-[#515154]">
+                  <td colSpan={4} className="apple-caption px-5 py-3.5 text-right text-[11px] text-[#515154]">
                     Consolidated Material Subtotal ({filtered.length} items)
                   </td>
                   <td className="apple-display whitespace-nowrap px-5 py-3.5 text-right text-lg text-[#0071E3]">

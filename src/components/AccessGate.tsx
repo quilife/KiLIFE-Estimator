@@ -54,7 +54,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({
               <h1 className="apple-title text-[20px] font-bold text-[#1D1D1F]">
                 KiLIFE V2
               </h1>
-              <span className="rounded-full bg-[#EEF5FF] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0071E3]">
+              <span className="rounded-full bg-[#EEF5FF] px-2 py-0.5 text-[10px] font-semibold text-[#0071E3]">
                 {adminOnly ? 'Admin Console' : 'Estimator'}
               </span>
             </div>

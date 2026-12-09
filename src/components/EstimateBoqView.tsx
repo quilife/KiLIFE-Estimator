@@ -8,7 +8,7 @@ import {
   Printer,
   Route,
   Scissors,
-  Sparkles,
+  House,
   Trash2,
 } from 'lucide-react';
 import { ALL_DIVISIONS, DIVISION_META } from '../data/tradesMeta';
@@ -125,7 +125,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
     <div className="px-4 py-3.5 sm:px-6">
       {ev.takeoff.markBreakdown.length > 0 && (
         <div className="mb-3 rounded-xl bg-white p-3 ring-1 ring-black/[0.06]">
-          <div className="apple-caption mb-1.5 text-[10px] font-semibold uppercase text-[#6E6E73]">
+          <div className="apple-caption mb-1.5 text-[10px] font-semibold text-[#6E6E73]">
             Structure Marks Breakdown ({ev.takeoff.markBreakdown.length})
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -148,7 +148,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <div className="apple-caption mb-1.5 text-[10px] font-semibold uppercase text-[#6E6E73]">
+          <div className="apple-caption mb-1.5 text-[10px] font-semibold text-[#6E6E73]">
             Materials
           </div>
           {ev.takeoff.materials.length === 0 ? (
@@ -174,7 +174,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
           )}
         </div>
         <div>
-          <div className="apple-caption mb-1.5 text-[10px] font-semibold uppercase text-[#6E6E73]">
+          <div className="apple-caption mb-1.5 text-[10px] font-semibold text-[#6E6E73]">
             Labor &amp; Equipment
           </div>
           <ul className="space-y-1 text-[11px]">
@@ -261,28 +261,41 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
   return (
     <div className="space-y-5">
       {/* KPI Summary Row */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-          <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-12">
+        <div className="print-flat apple-hero-obsidian rounded-2xl p-5 text-white sm:col-span-2 xl:col-span-6 sm:p-6">
+          <div className="apple-caption text-[13px] font-medium text-white/65">
+            {isDpwh ? 'Total ABC / Project Cost' : 'Grand Total Contract Estimate'}
+          </div>
+          <div className="apple-display mt-2 text-[32px] font-semibold text-white sm:text-[36px]">
+            {formatPHP(summary.grandTotal)}
+          </div>
+          <div className="mt-2 text-xs text-white/65">
+            {evaluatedItems.length} CSA item{evaluatedItems.length === 1 ? '' : 's'} ·{' '}
+            {isDpwh ? 'DPWH DUPA' : 'Private Contractor'}
+          </div>
+        </div>
+
+        <div className="print-flat apple-card rounded-2xl p-4 xl:col-span-2">
+          <div className="apple-caption text-[12px] font-medium text-[#6E6E73]">
             {isDpwh ? 'Estimated Direct Cost (EDC)' : 'Total Direct Cost'}
           </div>
-          <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
+          <div className="apple-display mt-1.5 text-[20px] font-semibold text-[#1D1D1F]">
             {formatPHP(summary.totalDirectCost)}
           </div>
           <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]">
             <div
               style={{ width: `${matShare}%` }}
-              className="bg-[#0071E3] transition-all duration-300"
+              className="bg-[#0071E3] transition-[width] duration-300"
               title={`Materials ${matShare}%`}
             />
             <div
               style={{ width: `${labShare}%` }}
-              className="bg-[#D95D08] transition-all duration-300"
+              className="bg-[#0071E3]/55 transition-[width] duration-300"
               title={`Labor ${labShare}%`}
             />
             <div
               style={{ width: `${eqShare}%` }}
-              className="bg-[#1D8348] transition-all duration-300"
+              className="bg-[#0071E3]/25 transition-[width] duration-300"
               title={`Equipment ${eqShare}%`}
             />
           </div>
@@ -293,11 +306,11 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
           </div>
         </div>
 
-        <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-          <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+        <div className="print-flat apple-card rounded-2xl p-4 xl:col-span-2">
+          <div className="apple-caption text-[12px] font-medium text-[#6E6E73]">
             {isDpwh ? 'Indirect (OCM + CP) & VAT' : 'Indirect Markups & VAT'}
           </div>
-          <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
+          <div className="apple-display mt-1.5 text-[20px] font-semibold text-[#1D1D1F]">
             {formatPHP(summary.totalIndirectBeforeVat + summary.vatAmount)}
           </div>
           <div className="mt-2 text-xs text-[#6E6E73]">
@@ -313,24 +326,11 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
           </div>
         </div>
 
-        <div className="print-flat apple-hero-obsidian rounded-2xl p-4 text-white sm:p-5">
-          <div className="apple-caption text-[10.5px] font-semibold uppercase text-white/60">
-            {isDpwh ? 'Total ABC / Project Cost' : 'Grand Total Contract Estimate'}
-          </div>
-          <div className="apple-display mt-1.5 text-[24px] font-bold text-white">
-            {formatPHP(summary.grandTotal)}
-          </div>
-          <div className="mt-2 text-xs text-white/65">
-            {evaluatedItems.length} CSA item{evaluatedItems.length === 1 ? '' : 's'} ·{' '}
-            {isDpwh ? 'DPWH DUPA' : 'Private Contractor'}
-          </div>
-        </div>
-
-        <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-          <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+        <div className="print-flat apple-card rounded-2xl p-4 xl:col-span-2">
+          <div className="apple-caption text-[12px] font-medium text-[#6E6E73]">
             Benchmark Cost per m²
           </div>
-          <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
+          <div className="apple-display mt-1.5 text-[20px] font-semibold text-[#1D1D1F]">
             {summary.costPerSqm != null ? `${formatPHP(summary.costPerSqm)}/m²` : '—'}
           </div>
           <div className="mt-2 text-xs text-[#6E6E73]">
@@ -520,16 +520,16 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
           <button
             type="button"
             onClick={onLoadSampleProject}
-            className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#FFF4EB] px-3.5 py-1.5 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+            className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <House className="h-3.5 w-3.5" />
             Sample House
           </button>
           {onLoadSampleRoadProject && (
             <button
               type="button"
               onClick={onLoadSampleRoadProject}
-              className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#EEF5FF] px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
               <Route className="h-3.5 w-3.5" />
               Sample DPWH Road
@@ -551,7 +551,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
             type="button"
             disabled={evaluatedItems.length === 0}
             onClick={() => window.print()}
-            className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4] disabled:opacity-45"
+            className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-45"
           >
             <Printer className="h-3.5 w-3.5" />
             Print / PDF
@@ -595,16 +595,16 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
             <button
               type="button"
               onClick={onLoadSampleProject}
-              className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#FFF4EB] px-4 py-2 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <House className="h-3.5 w-3.5" />
               Sample 2-Storey House (120 m²)
             </button>
             {onLoadSampleRoadProject && (
               <button
                 type="button"
                 onClick={onLoadSampleRoadProject}
-                className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#EEF5FF] px-4 py-2 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+                className="btn-press inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
               >
                 <Route className="h-3.5 w-3.5" />
                 Sample DPWH Road (500m PCCP)
@@ -671,7 +671,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
                                     </span>
                                   )}
                                   {(ev.item.structureMark || ev.takeoff.marksSummary) && (
-                                    <span className="rounded-md bg-[#0071E3]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#0071E3]">
+                                    <span className="mark-tag">
                                       {ev.item.structureMark || ev.takeoff.marksSummary}
                                     </span>
                                   )}
@@ -708,7 +708,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
 
                           <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#FAFAFC] p-2.5 ring-1 ring-black/[0.05]">
                             <div>
-                              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#86868B]">
+                              <div className="text-[10px] font-semibold text-[#86868B]">
                                 Qty
                               </div>
                               <div className="mt-0.5 font-mono-num text-xs font-semibold text-[#1D1D1F]">
@@ -719,7 +719,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
                               </div>
                             </div>
                             <div className="text-right">
-                              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#86868B]">
+                              <div className="text-[10px] font-semibold text-[#86868B]">
                                 Direct Cost
                               </div>
                               <div className="mt-0.5 font-mono-num text-xs font-semibold text-[#1D1D1F]">
@@ -730,7 +730,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
                               </div>
                             </div>
                             <div className="text-right">
-                              <div className="text-[10px] font-semibold uppercase tracking-wide text-[#86868B]">
+                              <div className="text-[10px] font-semibold text-[#86868B]">
                                 {isDpwh ? 'ABC Total' : 'Bid Total'}
                               </div>
                               <div className="mt-0.5 font-mono-num text-xs font-bold text-[#0071E3]">
@@ -756,7 +756,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
                 <div className="hidden overflow-x-auto md:block print:block">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold text-[#86868B]">
                         <th className="w-9 px-3 py-2.5 no-print"></th>
                         {isDpwh && (
                           <th className="hidden whitespace-nowrap px-3 py-2.5 lg:table-cell print:table-cell">
@@ -817,7 +817,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
                                     </span>
                                   )}
                                   {(ev.item.structureMark || ev.takeoff.marksSummary) && (
-                                    <span className="rounded-md bg-[#0071E3]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#0071E3]">
+                                    <span className="mark-tag">
                                       {ev.item.structureMark || ev.takeoff.marksSummary}
                                     </span>
                                   )}
@@ -900,7 +900,7 @@ export const EstimateBoqView: React.FC<EstimateBoqViewProps> = ({
 
           {/* Cost Waterfall Summary Card */}
           <div className="print-flat apple-card ml-auto max-w-xl rounded-2xl p-5 sm:p-6">
-            <h4 className="apple-caption mb-3.5 text-[11px] font-semibold uppercase text-[#6E6E73]">
+            <h4 className="apple-caption mb-3.5 text-[11px] font-semibold text-[#6E6E73]">
               {isDpwh ? 'DPWH DUPA Cost Summary' : 'Private Contractor Cost Summary'}
             </h4>
             <div className="space-y-2 text-xs">

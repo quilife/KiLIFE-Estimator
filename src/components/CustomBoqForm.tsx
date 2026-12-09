@@ -263,7 +263,7 @@ export const CustomBoqForm: React.FC<CustomBoqFormProps> = ({
       {/* Linked Price Book Lines */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+          <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
             Linked Price Book Lines ({entries.length})
           </span>
         </div>
@@ -320,7 +320,7 @@ export const CustomBoqForm: React.FC<CustomBoqFormProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-[#EEF5FF] px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#005CC5]">
+                  <span className="font-mono-num text-[13px] font-medium text-[#1D1D1F]">
                     {formatPHP(lineTotal)}
                   </span>
                   <button
@@ -468,7 +468,7 @@ export const CustomBoqForm: React.FC<CustomBoqFormProps> = ({
           <button
             type="button"
             onClick={() => appendLine(pickDefaultForKind('material'), 1)}
-            className="btn-press inline-flex items-center gap-1 rounded-full border border-dashed border-[#0071E3]/35 bg-white px-3 py-1 text-[11px] font-semibold text-[#0071E3] hover:border-[#0071E3] hover:bg-[#EEF5FF]"
+            className="btn-press inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 py-1 text-[12px] font-medium text-[#1D1D1F] hover:bg-black/[0.03]"
           >
             <Plus className="h-3 w-3" />
             Material

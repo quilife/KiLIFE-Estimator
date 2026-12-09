@@ -2260,7 +2260,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
             <div className="apple-hero-obsidian rounded-2xl p-4 text-white sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-white/60">
+              <div className="apple-caption text-[10.5px] font-semibold text-white/60">
                 Takeoff Labels
               </div>
               <div className="apple-display mt-1.5 text-[26px] font-bold">
@@ -2271,7 +2271,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
               </div>
             </div>
             <div className="apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Total Traced Area
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -2280,7 +2280,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
               <div className="mt-1 text-xs text-[#6E6E73]">Net of validated cut-outs</div>
             </div>
             <div className="apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Total Traced Length
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -2289,7 +2289,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
               <div className="mt-1 text-xs text-[#6E6E73]">CHB walls, painting &amp; runs</div>
             </div>
             <div className="apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Total Counted Pins
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -2329,7 +2329,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold text-[#86868B]">
                         <th className="px-4 py-2.5">Label</th>
                         <th className="px-3 py-2.5">Feeds Work</th>
                         <th className="px-3 py-2.5">Floor</th>
@@ -2351,7 +2351,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                               />
                               <span>{ev.label.name}</span>
                               {ev.label.mark && (
-                                <span className="rounded bg-[#0071E3]/10 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#0071E3]">
+                                <span className="mark-tag">
                                   {ev.label.mark}
                                 </span>
                               )}
@@ -2422,7 +2422,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                      <tr className="border-b border-black/[0.06] bg-white text-[10px] font-semibold text-[#86868B]">
                         <th className="px-4 py-2.5">Label</th>
                         <th className="px-3 py-2.5 text-right">#</th>
                         <th className="px-3 py-2.5">Drawing File</th>
@@ -2505,7 +2505,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EEF5FF] text-[#0071E3]">
                     <HelpCircle className="h-3.5 w-3.5" />
                   </span>
-                  <h3 className="apple-headline text-xs font-bold uppercase tracking-wide text-[#1D1D1F]">
+                  <h3 className="apple-headline text-xs font-bold text-[#1D1D1F]">
                     How to Measure — Quick Guide
                   </h3>
                   <div className="flex items-center gap-1.5">
@@ -2562,7 +2562,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="text-xs font-semibold text-[#1D1D1F]">{st.title}</span>
                           {!st.done && isNext && (
-                            <span className="rounded-full bg-[#0071E3] px-1.5 py-[1px] text-[9px] font-bold uppercase text-white">
+                            <span className="rounded-full bg-[#0071E3] px-1.5 py-[1px] text-[9px] font-bold text-white">
                               Next
                             </span>
                           )}
@@ -2775,7 +2775,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                     reattachPlanIdRef.current = activePlan.id;
                     fileInputRef.current?.click();
                   }}
-                  className="btn-press rounded-full bg-[#FFF4EB] px-2.5 py-1 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+                  className="btn-press rounded-lg px-2.5 py-1 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                 >
                   Reattach File
                 </button>
@@ -3079,7 +3079,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                     {osnapMenuOpen && (
                       <div className="apple-card absolute left-0 top-full z-40 mt-2 w-64 rounded-2xl p-3.5 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.2)]">
                         <div className="mb-2.5 flex items-center justify-between">
-                          <span className="apple-caption text-[10.5px] font-semibold uppercase text-[#1D1D1F]">
+                          <span className="apple-caption text-[10.5px] font-semibold text-[#1D1D1F]">
                             Object Snap (OSNAP · F3)
                           </span>
                           <AppleSwitch
@@ -3214,7 +3214,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                     {annotMenuOpen && (
                       <div className="apple-card absolute left-0 top-full z-40 mt-2 max-h-[76vh] w-80 overflow-y-auto rounded-2xl p-3.5 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.2)]">
                         <div className="mb-2.5 flex items-center justify-between gap-2">
-                          <span className="apple-caption flex items-center gap-1.5 text-[10.5px] font-semibold uppercase text-[#1D1D1F]">
+                          <span className="apple-caption flex items-center gap-1.5 text-[10.5px] font-semibold text-[#1D1D1F]">
                             <SlidersHorizontal className="h-3 w-3 text-[#0071E3]" />
                             Measurements &amp; Export Style
                           </span>
@@ -3307,7 +3307,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                         <div className="mt-2.5 space-y-2.5 border-t border-black/[0.06] pt-2.5">
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                              <div className="mb-1 text-[10px] font-semibold text-[#86868B]">
                                 Label Style
                               </div>
                               <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-[#F2F2F7] p-0.5">
@@ -3334,7 +3334,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                             </div>
 
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                              <div className="mb-1 text-[10px] font-semibold text-[#86868B]">
                                 Trace Width
                               </div>
                               <div className="grid grid-cols-3 gap-0.5 rounded-xl bg-[#F2F2F7] p-0.5">
@@ -3363,7 +3363,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                           </div>
 
                           <div>
-                            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                            <div className="mb-1 text-[10px] font-semibold text-[#86868B]">
                               Linear Label Anchor
                             </div>
                             <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#F2F2F7] p-0.5">
@@ -3392,7 +3392,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
 
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                              <div className="mb-1 text-[10px] font-semibold text-[#86868B]">
                                 Text Size
                               </div>
                               <div className="grid grid-cols-4 gap-0.5 rounded-xl bg-[#F2F2F7] p-0.5">
@@ -3421,7 +3421,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                             </div>
 
                             <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                              <div className="mb-1 text-[10px] font-semibold text-[#86868B]">
                                 Decimals
                               </div>
                               <div className="grid grid-cols-3 gap-0.5 rounded-xl bg-[#F2F2F7] p-0.5">
@@ -3444,7 +3444,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                           </div>
 
                           <div className="space-y-1 border-t border-black/[0.06] pt-2">
-                            <div className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                            <div className="px-1 text-[10px] font-semibold text-[#86868B]">
                               PNG / PDF Export Options
                             </div>
                             <div
@@ -4494,7 +4494,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                   {mode === 'draw' && activeLabel && activeWork ? (
                     <>
                       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                        <span className="truncate text-[10.5px] font-bold uppercase tracking-wide text-[#6E6E73]">
+                        <span className="truncate text-[10.5px] font-bold text-[#6E6E73]">
                           {isCutout
                             ? 'Cut-out'
                             : activeWork.tool === 'area'
@@ -4689,7 +4689,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                     </>
                   ) : mode === 'dim' || mode === 'scale' ? (
                     <>
-                      <div className="px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-[#6E6E73]">
+                      <div className="px-2.5 py-1.5 text-[10.5px] font-bold text-[#6E6E73]">
                         {mode === 'dim' ? 'Reference Measure Tool' : '2-Point Scale Calibration'}
                       </div>
                       <div className="my-1 border-t border-black/[0.06]" />
@@ -4723,7 +4723,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                     </>
                   ) : (
                     <>
-                      <div className="px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-[#6E6E73]">
+                      <div className="px-2.5 py-1.5 text-[10.5px] font-bold text-[#6E6E73]">
                         {targetShapeObj
                           ? targetShapeObj.label.name
                           : targetDimObj
@@ -4885,7 +4885,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
             {/* Takeoff Labels List */}
             <section className="apple-card rounded-2xl p-4">
               <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+                <h3 className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
                   Takeoff Labels ({state.labels.length})
                 </h3>
               </div>
@@ -4959,13 +4959,13 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                               <span className="font-normal text-[#6E6E73]">{ev.estimateUnit}</span>
                             </div>
                             <span
-                              className={`text-[9px] font-bold uppercase ${
-                                ev.unscaledCount > 0
-                                  ? 'text-[#D70015]'
-                                  : ev.label.linked
-                                    ? 'text-[#1D8348]'
-                                    : 'text-[#B85000]'
-                              }`}
+                              className={`text-[9px] font-bold ${
+ ev.unscaledCount > 0
+ ?'text-[#D70015]'
+ : ev.label.linked
+ ?'text-[#1D8348]'
+ :'text-[#B85000]'
+ }`}
                             >
                               {ev.unscaledCount > 0
                                 ? 'NO SCALE'
@@ -4985,7 +4985,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddLabel('area')}
-                  className="btn-press inline-flex items-center justify-center gap-1 rounded-full bg-[#EEF5FF] px-2.5 py-1.5 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+                  className="btn-press inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Area
@@ -4993,7 +4993,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddLabel('linear')}
-                  className="btn-press inline-flex items-center justify-center gap-1 rounded-full bg-[#FFF4EB] px-2.5 py-1.5 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+                  className="btn-press inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Length
@@ -5013,7 +5013,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
             {activeLabel && activeEval && activeWork ? (
               <section className="apple-card space-y-3.5 rounded-2xl p-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+                  <h3 className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
                     Label Details
                   </h3>
                   <span className="rounded-full bg-[#F2F2F7] px-2.5 py-0.5 font-mono-num text-[10.5px] font-semibold text-[#515154]">
@@ -5312,7 +5312,7 @@ export const PlansTakeoffView: React.FC<PlansTakeoffViewProps> = ({
                       type="button"
                       disabled={activeEval.estimateQty <= 0}
                       onClick={() => handleSendLabelToBoq(activeEval)}
-                      className="btn-press mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="btn-press mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {activeWork.syncsMemberCount ? (
                         <>

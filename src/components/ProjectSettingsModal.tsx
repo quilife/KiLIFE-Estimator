@@ -14,7 +14,7 @@ import {
   FolderPlus,
   Route,
   Save,
-  Sparkles,
+  House,
   Trash2,
   X,
 } from 'lucide-react';
@@ -260,7 +260,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
               <div className="space-y-6 overflow-y-auto p-5">
                 {/* Active Project Grouped Inset Section */}
                 <section className="space-y-2.5">
-                  <h4 className="apple-caption px-1 text-[11px] font-semibold uppercase text-[#6E6E73]">
+                  <h4 className="apple-caption px-1 text-[11px] font-semibold text-[#6E6E73]">
                     Active Project Details
                   </h4>
                   <div className="rounded-2xl bg-[#F5F5F7] p-4 ring-1 ring-black/[0.04]">
@@ -363,7 +363,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                 {/* Saved Local Projects List */}
                 <section className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                    <h4 className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+                    <h4 className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
                       Saved Local Projects ({projects.length})
                     </h4>
                     <div className="flex flex-wrap items-center gap-2">
@@ -373,9 +373,9 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                           onLoadSampleProject();
                           onClose();
                         }}
-                        className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#FFF4EB] px-3 py-1.5 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+                        className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <House className="h-3.5 w-3.5" />
                         Add Sample House
                       </button>
                       {onLoadSampleRoadProject && (
@@ -385,7 +385,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                             onLoadSampleRoadProject();
                             onClose();
                           }}
-                          className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#EEF5FF] px-3 py-1.5 text-xs font-semibold text-[#0071E3] hover:bg-[#DCEBFF]"
+                          className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                         >
                           <Route className="h-3.5 w-3.5" />
                           Add Sample Road

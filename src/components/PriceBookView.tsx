@@ -203,7 +203,7 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
           <button
             type="button"
             onClick={() => (composerOpen && !editingCustomId ? closeComposer() : openNewComposer())}
-            className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4]"
+            className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Custom Item
@@ -368,7 +368,7 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
               <button
                 type="button"
                 onClick={() => submitCustomItem(true)}
-                className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4]"
+                className="btn-press inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
               >
                 <Link2 className="h-3.5 w-3.5" />
                 Save &amp; Link to BOQ
@@ -462,7 +462,7 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+              <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold text-[#86868B]">
                 <th className="px-5 py-3">Item &amp; Specification</th>
                 <th className="px-3 py-3">Category</th>
                 <th className="px-3 py-3">Unit</th>

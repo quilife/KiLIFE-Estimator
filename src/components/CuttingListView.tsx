@@ -10,7 +10,7 @@ import {
   Scissors,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  House,
   Trash2,
 } from 'lucide-react';
 import {
@@ -266,7 +266,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             type="button"
             disabled={plan.byDiameter.length === 0}
             onClick={() => window.print()}
-            className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4] disabled:opacity-45"
+            className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-45"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Steelman Sheet
@@ -277,7 +277,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
       {/* NSCP 2015 Stock & Splice Configuration Card */}
       <section className="no-print apple-card rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="apple-caption flex items-center gap-2 text-[11px] font-semibold uppercase text-[#1D1D1F]">
+          <div className="apple-caption flex items-center gap-2 text-[11px] font-semibold text-[#1D1D1F]">
             <ShieldCheck className="h-4 w-4 text-[#D95D08]" />
             NSCP 2015 Stock &amp; Splice Basis
           </div>
@@ -517,7 +517,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
       {/* Interruptible Spring Disclosure: Manual Custom Cuts Panel */}
       <AppleDisclosure isOpen={showManualForm} className="no-print">
         <section className="rounded-2xl bg-[#EEF5FF]/80 p-5 ring-1 ring-[#0071E3]/18">
-          <h3 className="apple-caption mb-3 text-[11px] font-semibold uppercase text-[#005CC5]">
+          <h3 className="apple-caption mb-3 text-[11px] font-semibold text-[#005CC5]">
             Add Custom Manual Bar Cuts (Stairs, Lintels, Footing Dowels)
           </h3>
           <form onSubmit={handleAddManual} className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
@@ -616,7 +616,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             <div className="col-span-2 flex items-end sm:col-span-2">
               <button
                 type="submit"
-                className="btn-press w-full rounded-full bg-[#0071E3] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4]"
+                className="btn-press w-full rounded-lg px-3.5 py-2 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
               >
                 Add Cut Row
               </button>
@@ -697,9 +697,9 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             <button
               type="button"
               onClick={onLoadSampleProject}
-              className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#FFF4EB] px-4 py-2 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+              className="btn-press inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <House className="h-3.5 w-3.5" />
               Load Sample 2-Storey House
             </button>
           </div>
@@ -709,7 +709,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
           {/* KPI Summary Strip */}
           <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
             <div className="print-flat apple-hero-obsidian rounded-2xl p-4 text-white sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-white/60">
+              <div className="apple-caption text-[10.5px] font-semibold text-white/60">
                 Commercial Bars to Order
               </div>
               <div className="apple-display mt-1.5 text-[26px] font-bold text-white">
@@ -723,7 +723,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             </div>
 
             <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Ordered Steel Weight &amp; Cost
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -736,7 +736,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             </div>
 
             <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Proper Lap Splices
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -748,7 +748,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
             </div>
 
             <div className="print-flat apple-card rounded-2xl p-4 sm:p-5">
-              <div className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+              <div className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                 Waste &amp; Reusable Offcuts
               </div>
               <div className="apple-display mt-1.5 text-[22px] font-bold text-[#1D1D1F]">
@@ -828,8 +828,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
                         </span>
                       ) : s.autoOptimizeStockLength !== false ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF9F1] px-2 py-0.5 text-[10.5px] font-semibold text-[#1D8348] ring-1 ring-[#1D8348]/20">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          Auto-Optimal {d.stockLengthM}m
+                                                    Auto-Optimal {d.stockLengthM}m
                         </span>
                       ) : null}
                       <span className="rounded-full bg-[#FFF4EB] px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#D95D08] ring-1 ring-[#D95D08]/20">
@@ -853,7 +852,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
                 <div className="space-y-5 p-5">
                   {/* Commercial Stock Length Optimizer Comparison */}
                   <div className="no-print">
-                    <div className="apple-caption mb-2 text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                    <div className="apple-caption mb-2 text-[10.5px] font-semibold text-[#6E6E73]">
                       Commercial Stock Length Comparison (click to switch Ø{d.barSizeMm}mm stock)
                     </div>
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -900,7 +899,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
                   {/* Visual Grouped Cutting Patterns */}
                   <div>
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                      <h4 className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                         Optimized 1D Cutting Patterns ({d.patterns.length} unique → {d.barsToOrder} stock bars)
                       </h4>
                       <div className="flex flex-wrap items-center gap-2.5 text-[10.5px] text-[#6E6E73]">
@@ -939,13 +938,13 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
 
                   {/* Detailed Bar Bending Schedule (BBS) Table */}
                   <div>
-                    <h4 className="apple-caption mb-2 text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                    <h4 className="apple-caption mb-2 text-[10.5px] font-semibold text-[#6E6E73]">
                       Bar Bending &amp; Cut Schedule — Ø{d.barSizeMm}mm ({d.totalCutPieces} pieces)
                     </h4>
                     <div className="overflow-x-auto rounded-xl ring-1 ring-black/[0.06]">
                       <table className="w-full border-collapse text-left text-xs">
                         <thead>
-                          <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                          <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold text-[#86868B]">
                             <th className="px-3.5 py-2.5">Mark</th>
                             <th className="px-3.5 py-2.5">Element / Detailing &amp; Splice Zone</th>
                             <th className="px-3.5 py-2.5 text-right">Cut Len</th>
@@ -958,7 +957,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
                           {d.bbsRows.map((row) => (
                             <tr key={row.id} className="transition-colors hover:bg-[#F7F7FA]">
                               <td className="whitespace-nowrap px-3.5 py-2.5">
-                                <span className="rounded-md bg-[#0071E3]/10 px-2 py-0.5 font-mono-num text-[11px] font-bold text-[#0071E3]">
+                                <span className="mark-tag">
                                   {row.mark}
                                 </span>
                               </td>
@@ -1023,7 +1022,7 @@ export const CuttingListView: React.FC<CuttingListViewProps> = ({
 
           {/* NSCP 2015 7th Ed. Vol. 1 Verified Field Checklist */}
           <section className="print-flat rounded-2xl bg-[#EEF5FF]/70 p-5 ring-1 ring-[#0071E3]/15">
-            <div className="apple-caption mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase text-[#005CC5]">
+            <div className="apple-caption mb-3 flex items-center gap-2 text-[11px] font-semibold text-[#005CC5]">
               <CheckCircle2 className="h-4 w-4 text-[#1D8348]" />
               NSCP 2015 (7th Ed. Vol. 1) Verified Splice, Confinement &amp; Cover Field Guide
             </div>

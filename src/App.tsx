@@ -16,7 +16,7 @@ import {
   Settings2,
   Shield,
   ShieldCheck,
-  Sparkles,
+  House,
   X,
 } from 'lucide-react';
 import {
@@ -1035,7 +1035,7 @@ function AppShell({
       <div className="hidden print-only mb-4 border-b-2 border-slate-900 pb-3">
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600">
+            <div className="text-[10px] font-bold text-slate-600">
               KiLIFE V2 Construction Cost Estimate ({activeProject.mode === 'dpwh' ? 'DPWH DUPA Format' : 'Private Contractor Format'})
             </div>
             <h1 className="mt-0.5 text-lg font-bold text-black">{activeProject.name}</h1>
@@ -1071,7 +1071,7 @@ function AppShell({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="apple-caption text-[11px] font-bold tracking-wide text-[#0071E3]">
+                    <span className="apple-caption text-[11px] font-bold text-[#0071E3]">
                       {isPlansOnly ? 'KiLIFE Plans' : 'KiLIFE V2'}
                     </span>
                     <ChevronRight className="hidden h-3 w-3 text-[#86868B] sm:inline" />
@@ -1126,14 +1126,14 @@ function AppShell({
                       className="btn-press hidden rounded-xl bg-black/[0.04] px-3 py-1.5 text-right transition-colors hover:bg-black/[0.065] md:block"
                       title="Jump to Project BOQ summary"
                     >
-                      <div className="apple-caption text-[9.5px] font-semibold uppercase text-[#6E6E73]">
+                      <div className="apple-caption text-[11px] font-medium text-[#6E6E73]">
                         {activeProject.mode === 'dpwh' ? 'Total ABC' : 'Est. Contract'}
                       </div>
                       <div className="font-mono-num text-[13px] font-bold tracking-[-0.01em] text-[#1D1D1F]">
                         {formatPHPCompact(summary.grandTotal)}
                         {summary.costPerSqm != null && (
-                          <span className="ml-1.5 text-[11px] font-medium text-[#6E6E73]">
-                            {formatPHPCompact(summary.costPerSqm)}/m²
+                          <span className="ml-2 border-l border-black/10 pl-2 text-[11px] font-medium text-[#6E6E73]">
+                            {formatPHPCompact(summary.costPerSqm)} per m²
                           </span>
                         )}
                       </div>
@@ -1143,14 +1143,14 @@ function AppShell({
                       className="hidden rounded-xl bg-black/[0.04] px-3 py-1.5 text-right md:block"
                       title="Current project total"
                     >
-                      <div className="apple-caption text-[9.5px] font-semibold uppercase text-[#6E6E73]">
+                      <div className="apple-caption text-[11px] font-medium text-[#6E6E73]">
                         {activeProject.mode === 'dpwh' ? 'Total ABC' : 'Est. Contract'}
                       </div>
                       <div className="font-mono-num text-[13px] font-bold tracking-[-0.01em] text-[#1D1D1F]">
                         {formatPHPCompact(summary.grandTotal)}
                         {summary.costPerSqm != null && (
-                          <span className="ml-1.5 text-[11px] font-medium text-[#6E6E73]">
-                            {formatPHPCompact(summary.costPerSqm)}/m²
+                          <span className="ml-2 border-l border-black/10 pl-2 text-[11px] font-medium text-[#6E6E73]">
+                            {formatPHPCompact(summary.costPerSqm)} per m²
                           </span>
                         )}
                       </div>
@@ -1259,10 +1259,7 @@ function AppShell({
                         <span>{tab.label}</span>
                         {tab.badge !== undefined && tab.badge > 0 && (
                           <span
-                            className={`rounded-full px-1.5 py-[1px] font-mono-num text-[10px] font-semibold transition-colors ${isActive
-                              ? 'bg-[#0071E3]/12 text-[#0071E3]'
-                              : 'bg-black/[0.06] text-[#6E6E73]'
-                              }`}
+                            className="font-mono-num text-[11px] font-normal text-[#86868B]"
                           >
                             {tab.badge}
                           </span>
@@ -1297,8 +1294,8 @@ function AppShell({
               >
                 <div className="apple-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
                   <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-[#6E6E73]">
-                    <span className="rounded-full bg-[#0071E3] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                      Quick Start
+                    <span className="text-xs font-medium text-[#1D1D1F]">
+                      Quick start
                     </span>
                     <span>
                       <strong className="text-[#1D1D1F]">1.</strong> Edit marks (
@@ -1319,15 +1316,15 @@ function AppShell({
                     <button
                       type="button"
                       onClick={handleLoadSampleProject}
-                      className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#D95D08] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(217,93,8,0.28)] hover:bg-[#BE4F04]"
+                      className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <House className="h-3.5 w-3.5" />
                       Sample 2-Storey House
                     </button>
                     <button
                       type="button"
                       onClick={handleLoadSampleRoadProject}
-                      className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4]"
+                      className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                     >
                       <Route className="h-3.5 w-3.5" />
                       Sample DPWH Road

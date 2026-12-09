@@ -185,7 +185,7 @@ export const PlanPagesSidebar: React.FC<PlanPagesSidebarProps> = ({
           <FilePlus2 className="h-4 w-4" />
         </button>
         <span
-          className="hidden select-none text-[10px] font-semibold uppercase tracking-widest text-[#86868B] lg:mt-2 lg:block"
+          className="hidden select-none text-[10px] font-semibold text-[#86868B] lg:mt-2 lg:block"
           style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
         >
           Pages
@@ -530,7 +530,7 @@ export const PlanPagesSidebar: React.FC<PlanPagesSidebarProps> = ({
             {ungroupedSheets.length > 0 && (
               <div className="space-y-0.5">
                 {allFolders.length > 0 && (
-                  <div className="apple-caption px-2 pt-1 text-[9.5px] font-semibold uppercase text-[#86868B]">
+                  <div className="apple-caption px-2 pt-1 text-[9.5px] font-semibold text-[#86868B]">
                     Ungrouped ({ungroupedSheets.length})
                   </div>
                 )}

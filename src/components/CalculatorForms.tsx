@@ -250,7 +250,7 @@ function ScheduleHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
       <div className="flex items-center gap-2">
-        <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+        <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
           {title} ({count})
         </span>
         <span className="rounded-full bg-black/[0.055] px-2 py-0.5 font-mono-num text-[10px] font-medium text-[#6E6E73]">
@@ -297,7 +297,7 @@ function SyncFromConcreteBanner({
       <button
         type="button"
         onClick={onSync}
-        className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0071E3] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4]"
+        className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
       >
         <RefreshCw className="h-3.5 w-3.5" />
         Sync to {targetLabel}
@@ -366,7 +366,7 @@ function ScheduleRowCard({
                 className="flex items-center gap-1.5"
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="apple-caption text-[10px] font-semibold uppercase text-[#86868B]">
+                <span className="apple-caption text-[10px] font-semibold text-[#86868B]">
                   Mark
                 </span>
                 <input
@@ -374,14 +374,14 @@ function ScheduleRowCard({
                   value={mark}
                   onChange={(e) => onChangeMark(e.target.value)}
                   placeholder="C1"
-                  className="apple-input w-20 rounded-lg px-2 py-1 font-mono-num text-xs font-bold text-[#0071E3]"
+                  className="apple-input w-20 rounded-lg px-2 py-1 font-mono text-xs font-medium text-[#1D1D1F]"
                 />
               </div>
               <div onClick={(e) => e.stopPropagation()}>{typeSlot}</div>
             </>
           ) : (
             <>
-              <span className="shrink-0 rounded-md bg-[#0071E3]/10 px-2 py-0.5 font-mono-num text-xs font-bold text-[#0071E3]">
+              <span className="shrink-0 mark-tag">
                 {mark || 'MARK'}
               </span>
               <span className="truncate text-xs text-[#6E6E73]">{collapsedSummary}</span>
@@ -395,7 +395,7 @@ function ScheduleRowCard({
         >
           <span
             onClick={onToggleOpen}
-            className="cursor-pointer rounded-full bg-[#EEF5FF] px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#0071E3]"
+            className={"cursor-pointer font-mono-num text-[13px] font-medium text-[#1D1D1F]"}
           >
             {computedLabel}
           </span>
@@ -441,7 +441,7 @@ function AddMarkBar({
           key={b.label}
           type="button"
           onClick={b.onClick}
-          className="btn-press inline-flex items-center gap-1 rounded-full border border-dashed border-[#0071E3]/35 bg-white px-3 py-1 text-[11px] font-semibold text-[#0071E3] hover:border-[#0071E3] hover:bg-[#EEF5FF]"
+          className="btn-press inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white px-3 py-1 text-[12px] font-medium text-[#1D1D1F] hover:bg-black/[0.03]"
         >
           <Plus className="h-3 w-3" />
           {b.label}

@@ -113,7 +113,7 @@ export const ZonedStirrupEditor: React.FC<ZonedStirrupEditorProps> = ({
     <div className="space-y-3 rounded-xl bg-white p-3.5 ring-1 ring-black/[0.06]">
       {/* Header + Quick Templates */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="apple-caption text-[10.5px] font-semibold uppercase text-[#0071E3]">
+        <span className="apple-caption text-[10.5px] font-semibold text-[#0071E3]">
           Manual Stirrup Schedule (Any Number of Zones)
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -162,7 +162,7 @@ export const ZonedStirrupEditor: React.FC<ZonedStirrupEditorProps> = ({
       {/* Dynamic Editable Zone Pills */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="apple-caption text-[10px] font-semibold uppercase text-[#86868B]">
+          <span className="apple-caption text-[10px] font-semibold text-[#86868B]">
             End Zones ({zones.length}) — Count @ Spacing (mm)
           </span>
           <button

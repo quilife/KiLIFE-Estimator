@@ -78,7 +78,7 @@ const ModuleAccessPicker: React.FC<ModuleAccessPickerProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+        <span className="text-[10px] font-semibold text-[#86868B]">
           Presets:
         </span>
         {ACCESS_PRESETS.map((preset) => {
@@ -453,7 +453,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
 
               {/* Give Someone Access */}
               <section className="space-y-2.5">
-                <h4 className="apple-caption flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase text-[#6E6E73]">
+                <h4 className="apple-caption flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[#6E6E73]">
                   <UserPlus className="h-3.5 w-3.5 text-[#0071E3]" />
                   Give Someone Access
                 </h4>
@@ -568,7 +568,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(0,113,227,0.28)] hover:bg-[#0062C4] disabled:opacity-50"
+                      className="btn-press inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03] disabled:opacity-50"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       Add / Save User
@@ -580,7 +580,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
               {/* People With Access Table */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <h4 className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+                  <h4 className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
                     People With Access ({users.length})
                   </h4>
                   <button
@@ -634,7 +634,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                 <div className="overflow-x-auto rounded-2xl border border-black/[0.07] bg-white">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                      <tr className="border-b border-black/[0.06] bg-[#FAFAFC] text-[10px] font-semibold text-[#86868B]">
                         <th className="px-3.5 py-2.5">User</th>
                         <th className="px-3 py-2.5">Access Code</th>
                         <th className="px-3 py-2.5">Modules</th>
@@ -1002,7 +1002,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                                         <div className="overflow-hidden rounded-xl border border-black/[0.06]">
                                           <table className="w-full border-collapse text-left text-[11px]">
                                             <thead>
-                                              <tr className="border-b border-black/[0.05] bg-[#FAFAFC] text-[10px] font-semibold uppercase tracking-wider text-[#86868B]">
+                                              <tr className="border-b border-black/[0.05] bg-[#FAFAFC] text-[10px] font-semibold text-[#86868B]">
                                                 <th className="px-3 py-1.5">Device / Browser</th>
                                                 <th className="px-3 py-1.5">Network / City</th>
                                                 <th className="px-3 py-1.5">Device ID</th>
@@ -1019,7 +1019,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                                                     <td className="px-3 py-2 font-semibold text-[#1D1D1F]">
                                                       <div className="flex items-center gap-1.5">
                                                         {isOnline && (
-                                                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF9F1] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#1D8348]">
+                                                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF9F1] px-1.5 py-0.5 text-[9px] font-bold text-[#1D8348]">
                                                             <span className="h-1.5 w-1.5 rounded-full bg-[#34C759]" />
                                                             Online
                                                           </span>
@@ -1195,7 +1195,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
               {/* Recording & Alerts (Google Sheet Log + Gmail Sharing Watchdog) */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold uppercase text-[#6E6E73]">
+                  <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E73]">
                     <Bell className="h-3.5 w-3.5 text-[#0071E3]" />
                     Recording &amp; Alerts
                     {cfg?.storageMode === 'sharded' && (
@@ -1395,7 +1395,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
               {/* Login Activity (audit trail) */}
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
-                  <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold uppercase text-[#6E6E73]">
+                  <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E73]">
                     <History className="h-3.5 w-3.5 text-[#0071E3]" />
                     Login Activity
                   </h4>
@@ -1423,27 +1423,27 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1D1D1F]">
                               <span className="truncate">{a.name || a.username}</span>
                               {a.role === 'admin' && (
-                                <span className="rounded-full bg-[#EEF5FF] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#0071E3]">
+                                <span className="rounded-full bg-[#EEF5FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#0071E3]">
                                   Admin
                                 </span>
                               )}
                               {a.event === 'denied' && (
-                                <span className="rounded-full bg-[#FFF4EB] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#B85000]">
+                                <span className="rounded-full bg-[#FFF4EB] px-1.5 py-0.5 text-[9px] font-semibold text-[#B85000]">
                                   Denied
                                 </span>
                               )}
                               {a.event === 'emailed' && (
-                                <span className="rounded-full bg-[#EDF9F1] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1D8348]">
+                                <span className="rounded-full bg-[#EDF9F1] px-1.5 py-0.5 text-[9px] font-semibold text-[#1D8348]">
                                   Emailed
                                 </span>
                               )}
                               {a.event === 'concurrent' && (
-                                <span className="rounded-full bg-[#D70015] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                                <span className="rounded-full bg-[#D70015] px-1.5 py-0.5 text-[9px] font-bold text-white">
                                   Multi-Device
                                 </span>
                               )}
                               {a.event === 'kicked' && (
-                                <span className="rounded-full bg-[#FFF0F0] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#D70015]">
+                                <span className="rounded-full bg-[#FFF0F0] px-1.5 py-0.5 text-[9px] font-bold text-[#D70015]">
                                   Kicked
                                 </span>
                               )}
@@ -1467,7 +1467,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
 
               {/* Owner Admin Credentials */}
               <section className="space-y-2.5">
-                <h4 className="apple-caption flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase text-[#6E6E73]">
+                <h4 className="apple-caption flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[#6E6E73]">
                   <KeyRound className="h-3.5 w-3.5 text-[#D95D08]" />
                   Owner Admin Login
                 </h4>
@@ -1554,7 +1554,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                   <h1 className="apple-title text-[16px] font-bold text-[#1D1D1F]">
                     KiLIFE V2
                   </h1>
-                  <span className="rounded-full bg-[#EEF5FF] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0071E3]">
+                  <span className="rounded-full bg-[#EEF5FF] px-2 py-0.5 text-[10px] font-semibold text-[#0071E3]">
                     Admin Console
                   </span>
                   <span

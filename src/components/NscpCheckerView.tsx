@@ -7,7 +7,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  House,
   XCircle,
 } from 'lucide-react';
 import {
@@ -437,7 +437,7 @@ export const NscpCheckerView: React.FC<NscpCheckerViewProps> = ({
       <section className="apple-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#005CC5] ring-1 ring-[#0071E3]/20">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5FF] px-2.5 py-0.5 text-[10px] font-semibold text-[#005CC5] ring-1 ring-[#0071E3]/20">
               <ShieldCheck className="h-3 w-3" />
               NSCP 2015 · 7th Ed. Vol. 1
             </span>
@@ -586,9 +586,9 @@ export const NscpCheckerView: React.FC<NscpCheckerViewProps> = ({
                 <button
                   type="button"
                   onClick={onLoadSampleProject}
-                  className="btn-press inline-flex items-center gap-1.5 rounded-full bg-[#FFF4EB] px-3.5 py-1.5 text-xs font-semibold text-[#D95D08] hover:bg-[#FFE8D6]"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold border border-black/10 bg-white text-[#1D1D1F] hover:bg-black/[0.03]"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <House className="h-3.5 w-3.5" />
                   Load Sample House
                 </button>
                 {onJumpToCalculators && (
@@ -626,7 +626,7 @@ export const NscpCheckerView: React.FC<NscpCheckerViewProps> = ({
                         isOpen={isOpen}
                         className="h-4 w-4 shrink-0 text-[#6E6E73]"
                       />
-                      <span className="rounded-lg bg-[#EEF5FF] px-2 py-0.5 font-mono-num text-xs font-bold text-[#005CC5]">
+                      <span className="mark-tag">
                         {group.mark}
                       </span>
                       <div className="min-w-0">
@@ -688,7 +688,7 @@ export const NscpCheckerView: React.FC<NscpCheckerViewProps> = ({
           {/* Left: Quick Member Inputs */}
           <div className="apple-card space-y-4 rounded-2xl p-5 xl:col-span-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="apple-caption text-[11px] font-semibold uppercase text-[#6E6E73]">
+              <span className="apple-caption text-[11px] font-semibold text-[#6E6E73]">
                 Select Structural Member
               </span>
               <AppleSegmentedControl<QuickMemberType>

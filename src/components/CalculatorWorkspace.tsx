@@ -225,7 +225,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
               return (
                 <div key={div} className={colSpan}>
                   <div
-                    className={`apple-caption mb-2 text-[10px] font-semibold uppercase ${meta.colorClass}`}
+                    className={`apple-caption mb-2 text-[10px] font-semibold ${meta.colorClass}`}
                   >
                     {meta.label}
                   </div>
@@ -289,9 +289,9 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
                     />
                   )}
                   <span
-                    className={`relative z-10 text-[10px] font-semibold uppercase tracking-wide ${
-                      isActive ? 'text-white/75' : meta.colorClass
-                    }`}
+                    className={`relative z-10 text-[10px] font-semibold ${
+ isActive ?'text-white/75': meta.colorClass
+ }`}
                   >
                     {meta.short}
                   </span>
@@ -369,7 +369,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-[#0071E3]" />
-                <span className="apple-caption text-[11px] font-semibold uppercase text-[#0071E3]">
+                <span className="apple-caption text-[11px] font-semibold text-[#0071E3]">
                   {editingItemId ? 'Update Project BOQ Item' : 'Commit Takeoff to Project BOQ'}
                 </span>
               </div>
@@ -461,7 +461,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
             {/* Pro Obsidian Hero Cost Panel */}
             <div className="apple-hero-obsidian px-5 py-5 text-white">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="apple-caption text-[10px] font-semibold uppercase text-white/60">
+                <span className="apple-caption text-[10px] font-semibold text-white/60">
                   Live Takeoff Direct Cost
                 </span>
                 <span className="rounded-full bg-white/12 px-2.5 py-0.5 font-mono-num text-[11px] font-medium text-white/95">
@@ -532,7 +532,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
               {takeoff.markBreakdown.length > 0 && (
                 <div>
                   <div className="mb-2 flex items-center justify-between px-0.5">
-                    <h3 className="apple-caption flex items-center gap-1.5 text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                    <h3 className="apple-caption flex items-center gap-1.5 text-[10.5px] font-semibold text-[#6E6E73]">
                       <ListTree className="h-3.5 w-3.5 text-[#0071E3]" />
                       Schedule Summary by Mark
                     </h3>
@@ -547,7 +547,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
                         className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="shrink-0 rounded-md bg-[#0071E3]/10 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-[#0071E3]">
+                          <span className="shrink-0 mark-tag">
                             {mb.mark}
                           </span>
                           <div
@@ -572,7 +572,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
               {/* Materials Table */}
               <div>
                 <div className="mb-2 flex items-center justify-between px-0.5">
-                  <h3 className="apple-caption text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                  <h3 className="apple-caption text-[10.5px] font-semibold text-[#6E6E73]">
                     Material Takeoff (Order Qty)
                   </h3>
                   <span className="text-[11px] text-[#86868B]">
@@ -613,7 +613,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
 
               {/* Labor & Equipment */}
               <div>
-                <h3 className="apple-caption mb-2 flex items-center gap-1.5 px-0.5 text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                <h3 className="apple-caption mb-2 flex items-center gap-1.5 px-0.5 text-[10.5px] font-semibold text-[#6E6E73]">
                   <Wrench className="h-3.5 w-3.5 text-[#86868B]" />
                   Labor &amp; Equipment ({project.region} · {project.laborRegionMultiplier.toFixed(2)}×)
                 </h3>
@@ -661,7 +661,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
 
               {/* Formula Audit Trail */}
               <div className="apple-inset-group rounded-xl p-3.5">
-                <div className="apple-caption mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase text-[#6E6E73]">
+                <div className="apple-caption mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-[#6E6E73]">
                   <Info className="h-3.5 w-3.5 text-[#0071E3]" />
                   Engineering Basis &amp; Formula Audit
                 </div>
