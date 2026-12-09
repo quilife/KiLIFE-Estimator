@@ -4,6 +4,8 @@
   // Login & admin API (worker/), everything else is the built app
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // Only the main address; no extra preview addresses
+  "preview_urls": false,
   "assets": {
     "directory": "./dist-cloudflare",
     "binding": "ASSETS",
