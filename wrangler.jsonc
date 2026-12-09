@@ -1,0 +1,9 @@
+{
+  // Cloudflare deploy settings: build with "npm run build:cloudflare", then "npx wrangler deploy"
+  "name": "kilife-estimator",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist-cloudflare",
+    "not_found_handling": "single-page-application"
+  }
+}
