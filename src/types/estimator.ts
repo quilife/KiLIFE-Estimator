@@ -620,6 +620,41 @@ export interface CustomBoqInputs {
   entries: CustomBoqLineEntry[];
 }
 
+/** A locked or removed takeoff line (manual control over automatic quantities) */
+export interface LineLock {
+  priceId: string;
+  kind: 'material' | 'labor' | 'equipment';
+  /** Fixed quantity, used when no formula is given */
+  qty?: number;
+  /** Formula such as "= paint * 0.1" using the takeoff's variables */
+  formula?: string;
+  removed?: boolean;
+}
+
+/** An extra Price Book line added under a calculator item */
+export interface ExtraLine {
+  id: string;
+  priceId: string;
+  qty: number;
+  formula?: string;
+  note?: string;
+}
+
+export interface TakeoffAdjustments {
+  locks: LineLock[];
+  extras: ExtraLine[];
+}
+
+/** Saved calculator settings ("My assemblies") */
+export interface AssemblyTemplate {
+  id: string;
+  name: string;
+  tradeId: TradeId;
+  /** Calculator inputs without the schedule rows (entries, openings) */
+  settings: Record<string, unknown>;
+  savedAt: number;
+}
+
 export type AnyTradeInputs =
   | EarthworksInputs
   | ConcreteInputs

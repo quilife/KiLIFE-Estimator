@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { DIVISION_META, SECTOR_META, TRADES_BY_ID, TRADES_META } from '../data/tradesMeta';
-import { calculateTrade } from '../engine/csaCalculators';
+import { calculateTrade, calculateTradeRaw } from '../engine/csaCalculators';
 import { buildCalcContext } from '../engine/projectSummary';
 import type {
   AnyTradeInputs,
@@ -29,6 +29,7 @@ import type {
 import { APPLE_REDUCED_TRANSITION, APPLE_SPRING_SNAPPY } from '../utils/applePhysics';
 import { formatPHP, formatQty } from '../utils/formatters';
 import { CalculatorForms } from './CalculatorForms';
+import { LineAdjustments, TemplatesBar } from './LineAdjustments';
 
 interface CalculatorWorkspaceProps {
   project: ProjectEstimate;
@@ -106,6 +107,10 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
   const takeoff = useMemo(() => {
     const ctx = buildCalcContext(project, priceMap);
     return calculateTrade(activeTrade, inputs, ctx);
+  }, [activeTrade, inputs, project, priceMap]);
+  const rawTakeoff = useMemo(() => {
+    const ctx = buildCalcContext(project, priceMap);
+    return calculateTradeRaw(activeTrade, inputs, { ...ctx, laborPctOverride: null });
   }, [activeTrade, inputs, project, priceMap]);
 
   const markCount = takeoff.markBreakdown.filter((m) => !m.id.startsWith('wb_')).length;
@@ -362,6 +367,12 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
               laborRegionMultiplier={project.laborRegionMultiplier}
               onAddCustomPriceItem={onAddCustomPriceItem}
             />
+            {!isCustomBoq && (
+              <div className="mt-4 space-y-2.5 border-t border-black/[0.06] pt-4">
+                <TemplatesBar tradeId={activeTrade} tradeName={tradeMeta.name} inputs={inputs} onChange={onChangeInputs} />
+                <LineAdjustments key={activeTrade} inputs={inputs} onChange={onChangeInputs} rawTakeoff={rawTakeoff} priceBook={priceBook} />
+              </div>
+            )}
           </div>
 
           {/* Add to Project Estimate Card */}

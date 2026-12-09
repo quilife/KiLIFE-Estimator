@@ -59,6 +59,7 @@ import {
   r2,
   WHOLE_UNITS,
 } from './calcHelpers';
+import { applyAdjustments, getAdjustments } from './adjustments';
 import {
   calcRoadAppurtenances,
   calcRoadBase,
@@ -1614,6 +1615,17 @@ export function calculateTrade(
   inputs: AnyTradeInputs,
   ctx: CalcContext
 ): TakeoffResult {
+  const raw = calculateTradeRaw(tradeId, inputs, ctx);
+  const adj = tradeId === 'custom_boq' ? undefined : getAdjustments(inputs);
+  return adj ? applyAdjustments(raw, adj, ctx) : raw;
+}
+
+/** The trade's automatic takeoff, before manual locks and added lines */
+export function calculateTradeRaw(
+  tradeId: TradeId,
+  inputs: AnyTradeInputs,
+  ctx: CalcContext
+): TakeoffResult {
   switch (tradeId) {
     case 'earthworks':
       return calcEarthworks(inputs as EarthworksInputs, ctx);
@@ -1655,6 +1667,20 @@ export function calculateTrade(
  * so the user can add C1, C2, B1, B2 as separate BOQ line items in one click.
  */
 export function splitScheduleByMark(
+  tradeId: TradeId,
+  inputs: AnyTradeInputs,
+  baseTitle: string
+): { mark: string; title: string; inputs: AnyTradeInputs }[] {
+  const parts = splitScheduleByMarkRaw(tradeId, inputs, baseTitle);
+  // Manual locks / added lines stay on the first split item only, so nothing is counted twice
+  return parts.map((p, i) => {
+    if (i === 0 || !('adjust' in (p.inputs as object))) return p;
+    const { adjust: _a, ...rest } = p.inputs as AnyTradeInputs & { adjust?: unknown };
+    return { ...p, inputs: rest as AnyTradeInputs };
+  });
+}
+
+function splitScheduleByMarkRaw(
   tradeId: TradeId,
   inputs: AnyTradeInputs,
   baseTitle: string
