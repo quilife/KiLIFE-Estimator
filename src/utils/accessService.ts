@@ -1323,6 +1323,36 @@ export async function pingGuestSession(
   return result;
 }
 
+export interface AuditLogRow {
+  id: number;
+  ts: number;
+  event: 'login' | 'login_admin' | 'denied' | 'locked_out' | 'admin_change' | 'admin_denied' | 'concurrent' | 'kicked' | 'revoked';
+  username: string;
+  role: string;
+  detail: string;
+  ip: string;
+  location: string;
+  device: string;
+}
+
+export interface AuditLogResult {
+  rows: AuditLogRow[];
+  hasMore: boolean;
+  summary: { loginsToday: number; failedToday: number; lockouts24h: number; flags7d: number; onlineUsers: number };
+}
+
+/** Cloudflare only: permanent, filterable audit log (admin login required) */
+export async function fetchAuditLog(
+  adminUser: string,
+  adminCode: string,
+  filters: { event?: string; user?: string; from?: number; q?: string; dayStart?: number },
+  opts: { limit?: number; before?: number } = {}
+): Promise<AuditLogResult> {
+  const r = await cfPost<AuditLogResult>('/api/access/audit', { adminUser, adminCode, filters, ...opts });
+  if (!r.ok) throw new Error(r.error || 'Could not load the activity log');
+  return { rows: r.rows ?? [], hasMore: Boolean(r.hasMore), summary: r.summary };
+}
+
 export async function adminUpdateAccess(
   adminUser: string,
   adminCode: string,
@@ -1346,7 +1376,7 @@ export async function adminUpdateAccess(
   }
 
   if (isCfRuntime()) {
-    const r = await cfPost<{ config?: AccessConfig }>('/api/access/admin', { adminUser, adminCode, action, payload });
+    const r = await cfPost<{ config?: AccessConfig }>('/api/access/admin', { adminUser, adminCode, action, payload, ...getClientDeviceInfo() });
     if (!r.ok || !r.config) throw new Error(r.error || 'Admin update failed');
     return r.config;
   }

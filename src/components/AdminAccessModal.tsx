@@ -1,3 +1,4 @@
+import { AuditMonitor } from './AuditMonitor';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -1392,7 +1393,10 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                 </div>
               </section>)}
 
-              {/* Login Activity (audit trail) */}
+              {/* Login Activity (audit trail) — Cloudflare gets the full Audit Monitor */}
+              {session.runtime === 'cf' ? (
+                <AuditMonitor adminUser={session.username} adminCode={session.code} usernames={(cfg?.users ?? []).map((u) => u.username)} />
+              ) : (
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E73]">
@@ -1464,6 +1468,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                   )}
                 </div>
               </section>
+              )}
 
               {/* Owner Admin Credentials */}
               <section className="space-y-2.5">

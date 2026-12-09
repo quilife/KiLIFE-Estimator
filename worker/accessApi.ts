@@ -22,6 +22,7 @@ export interface D1Like {
     bind(...v: unknown[]): {
       first<T = Record<string, unknown>>(): Promise<T | null>;
       run(): Promise<unknown>;
+      all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
     };
   };
   exec?(sql: string): Promise<unknown>;
@@ -43,11 +44,18 @@ const json = (body: unknown, status = 200) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
 
-let schemaReady = false;
+const schemaReady = new WeakSet<object>();
 async function ensureSchema(db: D1Like) {
-  if (schemaReady) return;
+  if (schemaReady.has(db)) return;
   await db.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated INTEGER NOT NULL)').bind().run();
-  schemaReady = true;
+  await db
+    .prepare(
+      'CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, event TEXT NOT NULL, username TEXT, role TEXT, detail TEXT, ip TEXT, location TEXT, device TEXT)'
+    )
+    .bind()
+    .run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS audit_ts ON audit_log (ts)').bind().run();
+  schemaReady.add(db);
 }
 
 async function getKey<T>(db: D1Like, k: string): Promise<T | null> {
@@ -122,6 +130,136 @@ function deviceFrom(body: Record<string, unknown>, req: Request): Partial<Client
   };
 }
 
+/* ---------- Audit log (permanent, its own table) ---------- */
+
+export type AuditEvent =
+  | 'login'
+  | 'login_admin'
+  | 'denied'
+  | 'locked_out'
+  | 'admin_change'
+  | 'admin_denied'
+  | 'concurrent'
+  | 'kicked'
+  | 'revoked';
+
+const AUDIT_KEEP_DAYS = 365;
+
+interface AuditRow {
+  id: number;
+  ts: number;
+  event: AuditEvent;
+  username: string;
+  role: string;
+  detail: string;
+  ip: string;
+  location: string;
+  device: string;
+}
+
+async function audit(
+  env: Env,
+  req: Request,
+  dev: Partial<ClientDeviceInfo>,
+  event: AuditEvent,
+  username: string,
+  role = '',
+  detail = ''
+) {
+  await env.DB.prepare('INSERT INTO audit_log (ts, event, username, role, detail, ip, location, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(Date.now(), event, username.slice(0, 60), role, detail.slice(0, 300), clientIp(req), String(dev.location ?? '').slice(0, 80), String(dev.deviceLabel ?? '').slice(0, 120))
+    .run();
+  // Occasional clean-up of very old rows
+  if (Math.random() < 0.02) {
+    await env.DB.prepare('DELETE FROM audit_log WHERE ts < ?').bind(Date.now() - AUDIT_KEEP_DAYS * 86400000).run();
+  }
+}
+
+/** Entries the shared rules added to cfg.audit during this request (multi-device flags, kicks) */
+function newRuleEntries(before: AccessConfig, after: AccessConfig | null) {
+  if (!after?.audit?.length) return [];
+  const prevTop = before.audit?.[0] ? JSON.stringify(before.audit[0]) : '';
+  const idx = prevTop ? after.audit.findIndex((a) => JSON.stringify(a) === prevTop) : after.audit.length;
+  return after.audit.slice(0, idx < 0 ? 5 : Math.min(idx, 5));
+}
+
+const ACTION_LABELS: Partial<Record<AdminAccessAction, string>> = {
+  addUser: 'Added or updated user',
+  toggleUser: 'Switched user on/off',
+  removeUser: 'Removed user',
+  setUserModules: 'Changed allowed tabs',
+  clearUserDevices: 'Cleared devices',
+  setUserSingleSession: 'Changed single-device rule',
+  setMonitoringSettings: 'Changed monitoring settings',
+  setRequireCode: 'Changed login requirement',
+  clearAudit: 'Cleared the quick login list',
+  sendUserEmail: 'Recorded login details sent',
+};
+
+function describeAdminAction(action: AdminAccessAction, payload: Record<string, unknown>, before: AccessConfig, after: AccessConfig): { target: string; detail: string } {
+  const target = String(payload.username ?? '').trim();
+  const label = ACTION_LABELS[action] ?? action;
+  const user = after.users.find((u) => u.username.toLowerCase() === target.toLowerCase());
+  const prev = before.users.find((u) => u.username.toLowerCase() === target.toLowerCase());
+  let extra = '';
+  if (action === 'toggleUser' && user) extra = user.active ? ' → on' : ' → off';
+  if (action === 'addUser') extra = prev ? ' (updated)' : ' (new)';
+  if (action === 'setUserModules' && user) extra = `: ${(user.allowedModules ?? ['all']).join(', ')}`;
+  if (action === 'setRequireCode') extra = after.requireCode ? ' → login required' : ' → OPEN to anyone';
+  const who = user?.name && user.name !== target ? ` — ${user.name}` : '';
+  return { target, detail: `${label}${extra}${who}` };
+}
+
+async function auditQuery(env: Env, body: Record<string, unknown>) {
+  const f = (body.filters as Record<string, unknown>) ?? {};
+  const where: string[] = [];
+  const args: unknown[] = [];
+  const ev = String(f.event ?? '');
+  if (ev === 'logins') where.push("event IN ('login','login_admin')");
+  else if (ev === 'failed') where.push("event IN ('denied','locked_out','admin_denied')");
+  else if (ev === 'admin') where.push("event = 'admin_change'");
+  else if (ev === 'flags') where.push("event IN ('concurrent','kicked','revoked')");
+  const user = String(f.user ?? '').trim();
+  if (user) {
+    where.push('LOWER(username) = ?');
+    args.push(user.toLowerCase());
+  }
+  const from = Number(f.from ?? 0);
+  if (from > 0) {
+    where.push('ts >= ?');
+    args.push(from);
+  }
+  const q = String(f.q ?? '').trim().toLowerCase();
+  if (q) {
+    where.push("(LOWER(username) LIKE ? OR LOWER(detail) LIKE ? OR LOWER(location) LIKE ? OR LOWER(device) LIKE ? OR ip LIKE ?)");
+    const like = `%${q.replace(/[%_]/g, '')}%`;
+    args.push(like, like, like, like, like);
+  }
+  const before = Number(body.before ?? 0);
+  if (before > 0) {
+    where.push('id < ?');
+    args.push(before);
+  }
+  const limit = Math.max(1, Math.min(5000, Number(body.limit ?? 100)));
+  const sql = `SELECT id, ts, event, username, role, detail, ip, location, device FROM audit_log ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY id DESC LIMIT ?`;
+  const rows = (await env.DB.prepare(sql).bind(...args, limit + 1).all<AuditRow>()).results ?? [];
+  const hasMore = rows.length > limit;
+
+  const dayStart = Number(f.dayStart ?? 0) || Date.now() - 86400000;
+  const count = async (cond: string, since: number) =>
+    ((await env.DB.prepare(`SELECT COUNT(*) AS n FROM audit_log WHERE ${cond} AND ts >= ?`).bind(since).first<{ n: number }>())?.n ?? 0);
+  const live = (await getKey<Record<string, LiveDeviceEntry[]>>(env.DB, 'live')) ?? {};
+  const onlineUsers = Object.values(live).filter((d) => (d?.length ?? 0) > 0).length;
+  const summary = {
+    loginsToday: await count("event IN ('login','login_admin')", dayStart),
+    failedToday: await count("event IN ('denied','admin_denied')", dayStart),
+    lockouts24h: await count("event = 'locked_out'", Date.now() - 86400000),
+    flags7d: await count("event IN ('concurrent','kicked')", Date.now() - 7 * 86400000),
+    onlineUsers,
+  };
+  return { rows: rows.slice(0, limit), hasMore, summary };
+}
+
 export async function handleAccessApi(req: Request, env: Env, path: string): Promise<Response> {
   if (req.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
   if (!env.ADMIN_USER || !env.ADMIN_CODE) {
@@ -140,16 +278,32 @@ export async function handleAccessApi(req: Request, env: Env, path: string): Pro
   const ip = clientIp(req);
 
   if (path === '/api/access/verify') {
+    const dev = deviceFrom(body, req);
+    const username = String(body.username ?? '');
+    const code = String(body.code ?? '');
     if (await tooManyFails(env, ip)) {
+      await audit(env, req, dev, 'locked_out', username, '', 'Blocked: 10+ wrong attempts in 15 minutes');
       return json({ ok: false, error: 'Too many wrong attempts. Try again in 15 minutes.' }, 429);
     }
     const cfg = await loadConfig(env);
-    const username = String(body.username ?? '');
-    const code = String(body.code ?? '');
-    const { result, updatedConfig } = verifyCredentialsPure(username, code, cfg, deviceFrom(body, req));
+    const { result, updatedConfig } = verifyCredentialsPure(username, code, cfg, dev);
     if (updatedConfig) await saveConfig(env, updatedConfig);
-    if (!result.ok && (username || code)) await noteFail(env, ip);
-    if (result.ok && (username || code)) await clearFails(env, ip);
+    if (!result.ok && (username || code)) {
+      await noteFail(env, ip);
+      await audit(env, req, dev, 'denied', username, '', result.error ?? 'Wrong user or access code');
+    }
+    if (result.ok && (username || code)) {
+      await clearFails(env, ip);
+      // Count a login once per browser tab, not on every page refresh check
+      const seenKey = `seen:${String(dev.sessionId ?? '')}:${username.toLowerCase()}`;
+      if (!dev.sessionId || !(await getKey(env.DB, seenKey))) {
+        await audit(env, req, dev, result.role === 'admin' ? 'login_admin' : 'login', result.username ?? username, result.role ?? '', result.role === 'admin' ? 'Owner admin signed in' : 'Signed in');
+        if (dev.sessionId) await putKey(env.DB, seenKey, 1);
+      }
+    }
+    for (const e of newRuleEntries(cfg, updatedConfig)) {
+      if (e.event === 'concurrent' || e.event === 'kicked') await audit(env, req, dev, e.event, e.username, e.role, e.event === 'concurrent' ? 'Used on 2+ devices at the same time' : 'Signed out by single-device rule');
+    }
     const live = (await getKey<Record<string, LiveDeviceEntry[]>>(env.DB, 'live')) ?? {};
     return json({ ...result, adminData: result.role === 'admin' ? forClient(result.adminData, live) : null });
   }
@@ -166,7 +320,25 @@ export async function handleAccessApi(req: Request, env: Env, path: string): Pro
     );
     await putKey(env.DB, 'live', updatedLiveMap);
     if (updatedConfig) await saveConfig(env, updatedConfig);
+    const dev = deviceFrom(body, req);
+    for (const e of newRuleEntries(cfg, updatedConfig)) {
+      if (e.event === 'concurrent' || e.event === 'kicked') await audit(env, req, dev, e.event, e.username, e.role, e.event === 'concurrent' ? 'Used on 2+ devices at the same time' : 'Signed out by single-device rule');
+    }
+    if (result.revoked) await audit(env, req, dev, 'revoked', String(body.username ?? ''), 'guest', 'Session ended: access switched off or removed');
     return json(result);
+  }
+
+  if (path === '/api/access/audit') {
+    if (await tooManyFails(env, ip)) return json({ ok: false, error: 'Too many wrong attempts. Try again in 15 minutes.' }, 429);
+    const cfg = await loadConfig(env);
+    try {
+      applyAdminActionPure(cfg, String(body.adminUser ?? ''), String(body.adminCode ?? ''), 'get', {});
+    } catch {
+      await noteFail(env, ip);
+      await audit(env, req, deviceFrom(body, req), 'admin_denied', String(body.adminUser ?? ''), '', 'Wrong admin login (activity log)');
+      return json({ ok: false, error: 'Unauthorized admin credentials.' }, 401);
+    }
+    return json({ ok: true, ...(await auditQuery(env, body)) });
   }
 
   if (path === '/api/access/admin') {
@@ -196,13 +368,19 @@ export async function handleAccessApi(req: Request, env: Env, path: string): Pro
         (body.payload as Record<string, unknown>) ?? {}
       );
       await clearFails(env, ip);
-      if (action !== 'get') await saveConfig(env, updated);
+      if (action !== 'get') {
+        await saveConfig(env, updated);
+        const payload = (body.payload as Record<string, unknown>) ?? {};
+        const { target, detail } = describeAdminAction(action, payload, cfg, updated);
+        await audit(env, req, deviceFrom(body, req), 'admin_change', target || cfg.adminUser, target ? 'guest' : 'admin', detail);
+      }
       const live = (await getKey<Record<string, LiveDeviceEntry[]>>(env.DB, 'live')) ?? {};
       return json({ ok: true, config: forClient(updated, live) });
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Admin update failed';
       if (/unauthorized/i.test(msg)) {
         await noteFail(env, ip);
+        await audit(env, req, deviceFrom(body, req), 'admin_denied', String(body.adminUser ?? ''), '', `Wrong admin login (${action})`);
         return json({ ok: false, error: msg }, 401);
       }
       return json({ ok: false, error: msg }, 400);

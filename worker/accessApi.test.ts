@@ -1,33 +1,43 @@
+import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from './index';
 import type { D1Like, Env } from './accessApi';
 
-/** In-memory stand-in for D1 that understands the 4 statements the API uses */
-function fakeDb(): D1Like & { rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return {
-    rows,
+/** Real in-memory SQLite (node:sqlite) wrapped in the D1 calls the API uses */
+function fakeDb(): D1Like & { rows: Map<string, string>; db: DatabaseSync } {
+  const db = new DatabaseSync(':memory:');
+  const api = {
+    db,
+    get rows() {
+      const m = new Map<string, string>();
+      try {
+        for (const r of db.prepare('SELECT k, v FROM kv').all() as { k: string; v: string }[]) m.set(r.k, r.v);
+      } catch {
+        /* table not created yet */
+      }
+      return m;
+    },
     prepare(sql: string) {
       return {
         bind(...v: unknown[]) {
+          const args = v as (string | number | null)[];
           return {
             async first<T>() {
-              if (sql.startsWith('SELECT')) {
-                const val = rows.get(String(v[0]));
-                return (val === undefined ? null : ({ v: val } as T));
-              }
-              return null;
+              return (db.prepare(sql).get(...args) as T) ?? null;
             },
             async run() {
-              if (sql.startsWith('INSERT')) rows.set(String(v[0]), String(v[1]));
-              if (sql.startsWith('DELETE')) rows.delete(String(v[0]));
+              db.prepare(sql).run(...args);
               return {};
+            },
+            async all<T>() {
+              return { results: db.prepare(sql).all(...args) as T[] };
             },
           };
         },
       };
     },
   };
+  return api as unknown as D1Like & { rows: Map<string, string>; db: DatabaseSync };
 }
 
 let env: Env & { DB: ReturnType<typeof fakeDb> };
@@ -117,5 +127,45 @@ describe('Cloudflare login & admin API', () => {
     const { body } = await read(await call('/api/access/ping', { username: 'eng1', code: 'Eng-777', deviceId: 'dev-a', sessionId: 's1' }));
     expect(body.ok).toBe(true);
     expect(env.DB.rows.has('live')).toBe(true);
+  });
+
+  it('keeps a permanent audit log the admin can filter, and nobody else can read', async () => {
+    const A = { adminUser: 'razor', adminCode: 'Secret-123' };
+    await call('/api/access/verify', { username: 'razor', code: 'Secret-123', sessionId: 's-admin', location: 'Manila, PH', deviceLabel: 'Chrome · Windows' });
+    await call('/api/access/verify', { username: 'razor', code: 'Secret-123', sessionId: 's-admin' }); // same tab refresh: not counted twice
+    await call('/api/access/admin', { ...A, action: 'addUser', payload: { username: 'eng1', name: 'Engr. One', code: 'Eng-777' } });
+    await call('/api/access/admin', { ...A, action: 'toggleUser', payload: { username: 'eng1' } });
+    await call('/api/access/verify', { username: 'eng1', code: 'nope' }, '5.5.5.5');
+    await call('/api/access/admin', { adminUser: 'razor', adminCode: 'guess', action: 'get' }, '6.6.6.6');
+
+    const denied = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'bad' }, '7.7.7.7'));
+    expect(denied.status).toBe(401);
+
+    const all = await read(await call('/api/access/audit', { ...A, limit: 50 }));
+    const events = all.body.rows.map((r: { event: string }) => r.event);
+    expect(events.filter((e: string) => e === 'login_admin')).toHaveLength(1);
+    expect(events).toEqual(expect.arrayContaining(['admin_change', 'denied', 'admin_denied']));
+    const toggled = all.body.rows.find((r: { detail: string }) => /Switched user on\/off → off/.test(r.detail));
+    expect(toggled.username).toBe('eng1');
+    expect(all.body.rows.find((r: { event: string }) => r.event === 'login_admin').location).toBe('Manila, PH');
+    expect(all.body.summary.loginsToday).toBe(1);
+    expect(all.body.summary.failedToday).toBe(3); // wrong guest code, wrong admin code, wrong admin code on the log itself
+
+    const failed = await read(await call('/api/access/audit', { ...A, filters: { event: 'failed' } }));
+    expect(failed.body.rows.every((r: { event: string }) => ['denied', 'admin_denied', 'locked_out'].includes(r.event))).toBe(true);
+    const search = await read(await call('/api/access/audit', { ...A, filters: { q: 'engr' } }));
+    expect(search.body.rows.length).toBeGreaterThan(0);
+    const paged = await read(await call('/api/access/audit', { ...A, limit: 2 }));
+    expect(paged.body.rows).toHaveLength(2);
+    expect(paged.body.hasMore).toBe(true);
+    const next = await read(await call('/api/access/audit', { ...A, limit: 2, before: paged.body.rows[1].id }));
+    expect(next.body.rows[0].id).toBeLessThan(paged.body.rows[1].id);
+  });
+
+  it('logs lockouts', async () => {
+    for (let i = 0; i < 10; i++) await call('/api/access/verify', { username: 'x', code: `bad${i}` }, '9.9.9.9');
+    await call('/api/access/verify', { username: 'x', code: 'again' }, '9.9.9.9');
+    const r = await read(await call('/api/access/audit', { adminUser: 'razor', adminCode: 'Secret-123', filters: { event: 'failed' } }));
+    expect(r.body.rows.some((x: { event: string; ip: string }) => x.event === 'locked_out' && x.ip === '9.9.9.9')).toBe(true);
   });
 });
