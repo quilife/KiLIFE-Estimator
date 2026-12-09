@@ -9,3 +9,9 @@ gas/
 *.local
 .DS_Store
 dist-cloudflare/
+
+# Cloudflare local secrets & cache
+.dev.vars
+.wrangler/
+tsconfig.tsbuildinfo
+.cf-admin-set

@@ -81,6 +81,7 @@ import {
   clearStoredCredentials,
   getGasBootPayload,
   isFullModuleAccess,
+  currentRuntime,
   isGasRuntime,
   loadStoredCredentials,
   normalizeAllowedModules,
@@ -1668,7 +1669,7 @@ function AccessProtectedRoot() {
           code: initialCreds.code,
           name: res.name ?? (res.username || 'Visitor'),
           role: res.role,
-          runtime: isGasRuntime() ? 'gas' : 'local',
+          runtime: currentRuntime(),
           allowedModules: normalizeAllowedModules(res.allowedModules, res.role),
         });
         if (res.adminData) setAdminConfig(res.adminData);
@@ -1705,7 +1706,7 @@ function AccessProtectedRoot() {
       code,
       name: res.name ?? (res.username || 'Visitor'),
       role: res.role,
-      runtime: isGasRuntime() ? 'gas' : 'local',
+      runtime: currentRuntime(),
       allowedModules: normalizeAllowedModules(res.allowedModules, res.role),
     });
     setAdminConfig(res.adminData ?? null);

@@ -37,8 +37,9 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react(), tailwindcss(), ...(isGas ? [gasPdfWorkerStubPlugin()] : [])],
     define: {
       __GAS_BUILD__: JSON.stringify(isGas),
-      // Cloudflare Pages build: no login gate; every user's data stays in their own browser
-      __OPEN_BUILD__: JSON.stringify(mode === 'cloudflare'),
+      // Cloudflare build: login & admin are checked server-side by worker/ (D1 + secrets)
+      __CF_BUILD__: JSON.stringify(mode === 'cloudflare'),
+      __OPEN_BUILD__: JSON.stringify(false),
       __LOCAL_ADMIN_USER__: JSON.stringify(localAdminUser),
       __LOCAL_ADMIN_CODE__: JSON.stringify(localAdminCode),
     },

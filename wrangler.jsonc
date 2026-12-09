@@ -1,9 +1,21 @@
 {
   // Cloudflare deploy settings: build with "npm run build:cloudflare", then "npx wrangler deploy"
   "name": "kilife-estimator",
+  // Login & admin API (worker/), everything else is the built app
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist-cloudflare",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Users, access codes and activity (admin login is a secret, never stored here)
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kilife-estimator-access",
+      "database_id": "7fa5d94d-7d81-40c3-a54f-aef360f9c54d"
+    }
+  ]
 }

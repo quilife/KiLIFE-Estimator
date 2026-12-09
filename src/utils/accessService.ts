@@ -260,7 +260,7 @@ export interface AccessSession {
   code: string;
   name: string;
   role: AccessRole;
-  runtime: 'gas' | 'local';
+  runtime: 'gas' | 'local' | 'cf';
   allowedModules: AppModuleId[];
 }
 
@@ -524,6 +524,31 @@ export function isGasRuntime(): boolean {
     typeof window !== 'undefined' &&
     Boolean(window.google?.script?.run)
   );
+}
+
+/** True in the Cloudflare build: login & admin are verified by the Worker API (/api/access/*) */
+export function isCfRuntime(): boolean {
+  return typeof __CF_BUILD__ !== 'undefined' && Boolean(__CF_BUILD__) && !isGasRuntime();
+}
+
+export function currentRuntime(): AccessSession['runtime'] {
+  return isGasRuntime() ? 'gas' : isCfRuntime() ? 'cf' : 'local';
+}
+
+async function cfPost<T>(path: string, body: Record<string, unknown>): Promise<T & { ok?: boolean; error?: string }> {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'same-origin',
+    });
+    const data = (await res.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
+    if (!res.ok && data.ok === undefined) return { ...data, ok: false, error: `Server error (${res.status})` };
+    return data;
+  } catch {
+    return { ok: false, error: 'Cannot reach the server. Check your internet connection.' } as T & { ok: boolean; error: string };
+  }
 }
 
 export function getGasBootPayload(): GasBootPayload | null {
@@ -1239,6 +1264,10 @@ export async function verifyAccess(
     });
   }
 
+  if (isCfRuntime()) {
+    return cfPost<VerifyAccessResult>('/api/access/verify', { username, code, ...device }) as Promise<VerifyAccessResult>;
+  }
+
   const cfg = loadLocalAccessConfig();
   const { result, updatedConfig } = verifyCredentialsPure(username, code, cfg, device);
   if (updatedConfig) saveLocalAccessConfig(updatedConfig);
@@ -1272,6 +1301,12 @@ export async function pingGuestSession(
           device.location || ''
         );
     });
+  }
+
+  if (isCfRuntime()) {
+    const r = await cfPost<PingSessionResult>('/api/access/ping', { username, code, ...device });
+    // A network hiccup must not lock people out; only explicit kicked/revoked answers do
+    return r.kicked || r.revoked ? r : { ok: true, liveCount: r.liveCount };
   }
 
   const cfg = loadLocalAccessConfig();
@@ -1308,6 +1343,12 @@ export async function adminUpdateAccess(
         })
         .adminUpdateAccess?.(adminUser, adminCode, action, payload);
     });
+  }
+
+  if (isCfRuntime()) {
+    const r = await cfPost<{ config?: AccessConfig }>('/api/access/admin', { adminUser, adminCode, action, payload });
+    if (!r.ok || !r.config) throw new Error(r.error || 'Admin update failed');
+    return r.config;
   }
 
   const cfg = loadLocalAccessConfig();

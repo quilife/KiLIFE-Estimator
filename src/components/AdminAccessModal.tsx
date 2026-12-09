@@ -273,7 +273,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
     );
     if (res) {
       let emailed = false;
-      if (em && sendEmailOnAdd) {
+      if (em && sendEmailOnAdd && session.runtime !== 'cf') {
         const mailRes = await runAdmin(
           'sendUserEmail',
           { username: u, email: em },
@@ -290,7 +290,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
         emailed
           ? session.runtime === 'gas'
             ? `Saved "${u}" & emailed credentials to ${em}`
-            : `Saved "${u}" & recorded ${em} (live Gmail sending runs on Google Apps Script)`
+            : `Saved "${u}" & recorded ${em} (email sending runs on the Google Apps Script version only)`
           : `Saved access for "${u}"`
       );
     }
@@ -343,7 +343,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
       onNotify(
         session.runtime === 'gas'
           ? `Credentials emailed to ${to}`
-          : `Saved ${to} (live Gmail sending runs on Google Apps Script)`
+          : `Saved ${to} (email sending runs on the Google Apps Script version only)`
       );
     }
   };
@@ -523,7 +523,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                         </button>
                       </div>
                     </label>
-                    <div className="flex items-end sm:col-span-5">
+                    {session.runtime !== 'cf' && (<div className="flex items-end sm:col-span-5">
                       <label
                         className={`flex w-full cursor-pointer items-center gap-2 rounded-xl border border-black/[0.07] bg-white/80 px-3 py-2 text-[11px] font-medium ${
                           newEmail.trim() ? 'text-[#1D1D1F]' : 'text-[#86868B]'
@@ -539,7 +539,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                         <Mail className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
                         <span>Email credentials via my Gmail on save</span>
                       </label>
-                    </div>
+                    </div>)}
                   </div>
                   <div className="mt-3 rounded-xl border border-black/[0.06] bg-white/80 p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
@@ -1193,7 +1193,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
               </section>
 
               {/* Recording & Alerts (Google Sheet Log + Gmail Sharing Watchdog) */}
-              <section className="space-y-2.5">
+              {session.runtime !== 'cf' && (<section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <h4 className="apple-caption flex items-center gap-1.5 text-[11px] font-semibold text-[#6E6E73]">
                     <Bell className="h-3.5 w-3.5 text-[#0071E3]" />
@@ -1390,7 +1390,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                     </p>
                   </div>
                 </div>
-              </section>
+              </section>)}
 
               {/* Login Activity (audit trail) */}
               <section className="space-y-2.5">
@@ -1471,6 +1471,12 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                   <KeyRound className="h-3.5 w-3.5 text-[#D95D08]" />
                   Owner Admin Login
                 </h4>
+                {session.runtime === 'cf' ? (
+                  <div className="rounded-2xl bg-[#F5F5F7] p-4 text-[12px] leading-relaxed text-[#424245] ring-1 ring-black/[0.05]">
+                    On Cloudflare, your admin login is stored as a Cloudflare secret, not in the app or the database, so it can&apos;t be changed here.
+                    To change it, run <strong>Deploy to Cloudflare.bat</strong> and answer <strong>Y</strong> when it asks to reset the admin login.
+                  </div>
+                ) : (
                 <form
                   onSubmit={handleSaveMaster}
                   className="rounded-2xl bg-[#F5F5F7] p-4 ring-1 ring-black/[0.05]"
@@ -1535,6 +1541,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                     )}
                   </p>
                 </form>
+                )}
               </section>
             </div>
   );
@@ -1559,14 +1566,16 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      session.runtime === 'gas'
+                      session.runtime !== 'local'
                         ? 'bg-[#EDF9F1] text-[#1D8348]'
                         : 'bg-[#FFF4EB] text-[#B85000]'
                     }`}
                   >
                     {session.runtime === 'gas'
                       ? 'Google Apps Script · Server-Side'
-                      : 'Local Preview · Browser Storage'}
+                      : session.runtime === 'cf'
+                        ? 'Cloudflare · Server-Side'
+                        : 'Local Preview · Browser Storage'}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#6E6E73]">
@@ -1657,14 +1666,16 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
                   </h3>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                      session.runtime === 'gas'
+                      session.runtime !== 'local'
                         ? 'bg-[#EDF9F1] text-[#1D8348]'
                         : 'bg-[#FFF4EB] text-[#B85000]'
                     }`}
                   >
                     {session.runtime === 'gas'
                       ? 'Google Apps Script · Server-Side'
-                      : 'Local Preview · Browser Storage'}
+                      : session.runtime === 'cf'
+                        ? 'Cloudflare · Server-Side'
+                        : 'Local Preview · Browser Storage'}
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[#6E6E73]">
