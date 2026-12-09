@@ -9,6 +9,7 @@ import type {
 } from '../types/estimator';
 import {
   getMasonryEntries,
+  wallBuilderMembers,
   getRebarEntries,
   getRoofingEntries,
 } from './csaCalculators';
@@ -799,6 +800,43 @@ function extractRawBarDemands(
             allowStagger: true,
             detailNote: `Every 3 CHB courses (0.60m) along ${len}m wall`,
             spliceZoneNote: 'Min 300mm (30d–40d) lap staggered across courses',
+          });
+        }
+      }
+
+      // Wall Builder lintels & stiffener columns: 4-10mm main bars + 10mm closed ties @ 200mm
+      for (const m of wallBuilderMembers(inputs)) {
+        const mainLen = r3(m.kind === 'stiffener' ? m.length + 0.3 : m.length);
+        demands.push({
+          id: `${item.id}_${m.key}_main`,
+          sourceItemId: item.id,
+          sourceItemTitle: item.title,
+          mark: m.mark,
+          elementLabel: m.kind === 'lintel' ? 'Lintel 10mm Main Bars' : 'Stiffener 10mm Main Bars',
+          role: 'main',
+          barSizeMm: 10,
+          runLengthM: mainLen,
+          qtyRuns: 4 * m.count,
+          allowStagger: false,
+          detailNote: m.kind === 'lintel' ? `4 bars × ${m.length}m lintel (opening + bearing)` : `4 bars × ${m.length}m + 0.30m dowel`,
+          spliceZoneNote: m.kind === 'lintel' ? 'Single length — no splice' : 'Dowel 300mm into footing / tie beam',
+        });
+        const tie = calcClosedTieGeometry(Math.max(0.05, m.width - 0.05), Math.max(0.05, m.depth - 0.05), 10, settings.applyBendDeduction);
+        const ties = (Math.floor(m.length / 0.2) + 1) * m.count;
+        if (tie.cutLengthM > 0 && ties > 0) {
+          demands.push({
+            id: `${item.id}_${m.key}_tie`,
+            sourceItemId: item.id,
+            sourceItemTitle: item.title,
+            mark: m.mark,
+            elementLabel: m.kind === 'lintel' ? 'Lintel 10mm Ties' : 'Stiffener 10mm Ties',
+            role: 'stirrup',
+            barSizeMm: 10,
+            runLengthM: tie.cutLengthM,
+            qtyRuns: ties,
+            allowStagger: false,
+            detailNote: `10mm closed ties @ 200mm • ${tie.bendNote}`,
+            spliceZoneNote: 'Closed hoop — alternate hook corners',
           });
         }
       }

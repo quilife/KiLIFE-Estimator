@@ -35,6 +35,8 @@ import type {
   TakeoffResult,
   TilingInputs,
   TradeId,
+  WallBuilderOptions,
+  WallOpening,
 } from '../types/estimator';
 import { formatRebarPriceName, formatSteelGradeShort, resolvePriceCostKind } from '../data/phPriceBook';
 import {
@@ -879,10 +881,11 @@ export function calcMasonry(inputs: MasonryInputs, ctx: CalcContext): TakeoffRes
   let totalOpenings = 0;
   let netArea = 0;
 
+  const openings = (inputs.openings ?? []).filter((o) => pos(o.width) > 0 && pos(o.height) > 0);
   const markBreakdown: MarkBreakdownLine[] = entries.map((e) => {
     const cnt = Math.max(1, pos(e.count));
     const gross = pos(e.length) * pos(e.height) * cnt;
-    const open = pos(e.openingsArea);
+    const open = pos(e.openingsArea) + wallOpeningArea(openings, e.mark) * cnt;
     const net = Math.max(0, gross - open);
     totalGross += gross;
     totalOpenings += open;
@@ -893,7 +896,7 @@ export function calcMasonry(inputs: MasonryInputs, ctx: CalcContext): TakeoffRes
       elementLabel: MASONRY_WALL_LABELS[e.wallType],
       qty: r2(net),
       unit: 'm²',
-      detail: `${e.length}×${e.height}m × ${cnt}${open > 0 ? ` − ${open}m² open` : ''}`,
+      detail: `${e.length}×${e.height}m × ${cnt}${open > 0 ? ` − ${r2(open)}m² open` : ''}`,
     };
   });
 
@@ -904,7 +907,17 @@ export function calcMasonry(inputs: MasonryInputs, ctx: CalcContext): TakeoffRes
   const mortarCement = netArea * chbSpec.cement * wasteFactor;
   const mortarSand = netArea * chbSpec.sand * wasteFactor;
 
-  const plasterArea = netArea * inputs.plasterSides;
+  const returnsArea =
+    inputs.builder?.enabled && inputs.builder.plasterReturns && inputs.plasterSides > 0
+      ? entries.reduce((sum, e) => {
+          const cnt = Math.max(1, pos(e.count));
+          return sum + openings.filter((o) => o.wallMark === e.mark).reduce((a, o) => {
+            const perim = o.kind === 'door' ? 2 * pos(o.height) + pos(o.width) : 2 * (pos(o.height) + pos(o.width));
+            return a + perim * CHB_THICKNESS_M[inputs.chbSize] * Math.max(1, pos(o.count));
+          }, 0) * cnt;
+        }, 0)
+      : 0;
+  const plasterArea = netArea * inputs.plasterSides + returnsArea;
   const plasterVol = plasterArea * (inputs.plasterThicknessMm / 1000);
   const plasterCement = plasterVol * 12.0 * wasteFactor;
   const plasterSand = plasterVol * 1.0 * wasteFactor;
@@ -977,7 +990,17 @@ export function calcMasonry(inputs: MasonryInputs, ctx: CalcContext): TakeoffRes
     );
   }
 
-  const marksSummary = formatMarksSummary(markBreakdown.map((m) => m.mark));
+  const equipment: EquipmentLine[] = [];
+  let builderBadge = '';
+  if (inputs.builder?.enabled) {
+    const extra = buildWallExtras(inputs, entries, openings, inputs.builder, ctx);
+    mergeLines(materials, extra.materials, labor, extra.labor, equipment, extra.equipment);
+    formulaNotes.push(...extra.notes);
+    markBreakdown.push(...extra.breakdown);
+    builderBadge = extra.badge;
+  }
+
+  const marksSummary = formatMarksSummary(entries.map((m) => m.mark || 'W1'));
   const markPrefix = entries.length > 1 ? `${entries.length} walls (${marksSummary}) • ` : '';
 
   return finalizeTakeoff(
@@ -991,13 +1014,13 @@ export function calcMasonry(inputs: MasonryInputs, ctx: CalcContext): TakeoffRes
           : `CHB Masonry (${chbSpec.label})`,
       primaryQty: r2(netArea),
       primaryUnit: 'm²',
-      summaryBadge: `${markPrefix}${r2(netArea)} m² • ${chbSpec.label}${inputs.plasterSides > 0 ? ` + ${inputs.plasterSides}S Plaster` : ''}`,
+      summaryBadge: `${markPrefix}${r2(netArea)} m² • ${chbSpec.label}${inputs.plasterSides > 0 ? ` + ${inputs.plasterSides}S Plaster` : ''}${builderBadge}`,
       marksSummary,
       markBreakdown,
       formulaNotes,
       materials,
       labor,
-      equipment: [],
+      equipment,
     },
     ctx
   );
@@ -1678,7 +1701,7 @@ export function splitScheduleByMark(
       return getMasonryEntries(v).map((e) => ({
         mark: e.mark,
         title: makeTitle(e.mark, `${v.chbSize}" CHB ${MASONRY_WALL_LABELS[e.wallType]}`),
-        inputs: { ...v, entries: [e] },
+        inputs: { ...v, entries: [e], openings: v.openings?.filter((o) => o.wallMark === e.mark) },
       }));
     }
     case 'tiling': {
@@ -1729,4 +1752,221 @@ export function splitScheduleByMark(
       }));
     }
   }
+}
+
+
+// --- WALL BUILDER (CHB wall → openings, lintels, stiffeners, paint, wall tiles) ---
+
+const CHB_THICKNESS_M: Record<MasonryInputs['chbSize'], number> = { '4': 0.1, '5': 0.125, '6': 0.15 };
+
+export const DEFAULT_WALL_BUILDER: WallBuilderOptions = {
+  enabled: true,
+  lintels: true,
+  lintelDepth: 0.2,
+  lintelBearing: 0.2,
+  stiffeners: true,
+  stiffenerSpacing: 3.0,
+  stiffenerDepth: 0.2,
+  plasterReturns: true,
+  paintSides: 2,
+  paintSystem: 'interior_latex',
+  paintSkimcoat: true,
+  tileSides: 0,
+  tileHeight: 1.5,
+  tileSizeKey: '30x60',
+};
+
+/** Area (m²) of doors/windows assigned to a wall mark, for ONE copy of that wall */
+export function wallOpeningArea(openings: WallOpening[], wallMark: string): number {
+  return openings
+    .filter((o) => o.wallMark === wallMark)
+    .reduce((sum, o) => sum + pos(o.width) * pos(o.height) * Math.max(1, pos(o.count)), 0);
+}
+
+/** Stiffener columns on one copy of a wall: both ends, every `spacing`, and both jambs of each opening */
+export function wallStiffenerCount(length: number, spacing: number, openingsOnWall: number): number {
+  const L = pos(length);
+  if (L <= 0) return 0;
+  const bays = Math.max(1, Math.ceil(L / Math.max(0.5, spacing)));
+  return bays + 1 + 2 * openingsOnWall;
+}
+
+function mergeInto<T extends { priceId: string; total: number }>(
+  target: T[],
+  extra: T[],
+  add: (a: T, b: T) => void
+) {
+  for (const line of extra) {
+    const hit = target.find((t) => t.priceId === line.priceId && line.priceId !== 'labor_pakyaw_pct');
+    if (hit) add(hit, line);
+    else target.push({ ...line });
+  }
+}
+
+function mergeLines(
+  mats: MaterialLine[],
+  extraMats: MaterialLine[],
+  labor: LaborLine[],
+  extraLabor: LaborLine[],
+  equip: EquipmentLine[],
+  extraEquip: EquipmentLine[]
+) {
+  mergeInto(mats, extraMats, (a, b) => {
+    a.rawQty = r2(a.rawQty + b.rawQty);
+    a.orderQty = r2(a.orderQty + b.orderQty);
+    a.total = r2(a.total + b.total);
+    a.note = [a.note, b.note].filter(Boolean).join(' + ');
+  });
+  mergeInto(labor, extraLabor, (a, b) => {
+    a.qty = r2(a.qty + b.qty);
+    a.total = r2(a.total + b.total);
+    a.note = [a.note, b.note].filter(Boolean).join(' + ');
+  });
+  mergeInto(equip, extraEquip, (a, b) => {
+    a.qty = r2(a.qty + b.qty);
+    a.total = r2(a.total + b.total);
+  });
+}
+
+function buildWallExtras(
+  inputs: MasonryInputs,
+  entries: MasonryEntry[],
+  openings: WallOpening[],
+  opt: WallBuilderOptions,
+  ctx: CalcContext
+) {
+  const sub: CalcContext = { ...ctx, laborPctOverride: null };
+  const thk = CHB_THICKNESS_M[inputs.chbSize];
+  const materials: MaterialLine[] = [];
+  const labor: LaborLine[] = [];
+  const equipment: EquipmentLine[] = [];
+  const notes: string[] = [];
+  const breakdown: MarkBreakdownLine[] = [];
+  const badges: string[] = [];
+  const add = (t: TakeoffResult) => mergeLines(materials, t.materials, labor, t.labor, equipment, t.equipment);
+
+  const concreteEntries: ConcreteEntry[] = [];
+  const formEntries: FormworksEntry[] = [];
+  const rebarEntries: RebarEntry[] = [];
+  const cover = 0.025;
+  const rebarEntry = (id: string, mark: string, type: 'column' | 'beam', len: number, n: number, w: number, d: number): RebarEntry => ({
+    id, mark, elementType: type, mode: 'column_beam',
+    length: 0, width: 0, spacingX: 0.2, spacingY: 0.2, layers: 1,
+    memberLength: r2(len), memberCount: n, mainBarCount: 4,
+    coreWidth: r2(Math.max(0.05, w - 2 * cover)), coreDepth: r2(Math.max(0.05, d - 2 * cover)),
+    stirrupSpacing: 0.2, stirrupSizeMm: 10, stirrupPattern: 'uniform', clearSpansPerMember: 1,
+    cutLength: 6, cutCount: 0, barSizeMm: 10,
+  });
+
+  // Lintels over every door and window
+  if (opt.lintels) {
+    let lintelLen = 0;
+    let lintelPcs = 0;
+    for (const e of entries) {
+      const cnt = Math.max(1, pos(e.count));
+      for (const o of openings.filter((x) => x.wallMark === e.mark)) {
+        const n = Math.max(1, pos(o.count)) * cnt;
+        const len = pos(o.width) + 2 * pos(opt.lintelBearing);
+        const mark = `L-${o.mark}`;
+        concreteEntries.push({ id: `lc_${e.id}_${o.id}`, mark, elementType: 'beam', length: r2(len), width: thk, thickness: opt.lintelDepth, diameter: 0, directVolume: 0, count: n });
+        formEntries.push({ id: `lf_${e.id}_${o.id}`, mark, elementType: 'beam', width: thk, depth: opt.lintelDepth, lengthOrHeight: r2(len), directArea: 0, count: n });
+        rebarEntries.push(rebarEntry(`lr_${e.id}_${o.id}`, mark, 'beam', len, n, thk, opt.lintelDepth));
+        lintelLen += len * n;
+        lintelPcs += n;
+      }
+    }
+    if (lintelPcs > 0) {
+      breakdown.push({ id: 'wb_lintels', mark: 'Lintels', elementLabel: 'Lintel beams over openings', qty: r2(lintelLen), unit: 'l.m.', detail: `${lintelPcs} pcs • ${thk}×${opt.lintelDepth}m • ${opt.lintelBearing}m bearing each side` });
+      notes.push(`Lintels: ${lintelPcs} pcs over doors/windows, opening width + ${opt.lintelBearing}m bearing each side, ${thk * 1000}×${opt.lintelDepth * 1000}mm, 4-10mm bars + 10mm ties @ 200mm.`);
+      badges.push(`${lintelPcs} lintels`);
+    }
+  }
+
+  // Stiffener columns
+  if (opt.stiffeners) {
+    let total = 0;
+    for (const e of entries) {
+      const cnt = Math.max(1, pos(e.count));
+      const onWall = openings.filter((x) => x.wallMark === e.mark).reduce((a, o) => a + Math.max(1, pos(o.count)), 0);
+      const n = wallStiffenerCount(e.length, opt.stiffenerSpacing, onWall) * cnt;
+      if (n <= 0 || pos(e.height) <= 0) continue;
+      const mark = `SC-${e.mark}`;
+      concreteEntries.push({ id: `sc_${e.id}`, mark, elementType: 'column', length: pos(e.height), width: thk, thickness: opt.stiffenerDepth, diameter: 0, directVolume: 0, count: n });
+      formEntries.push({ id: `sf_${e.id}`, mark, elementType: 'column', width: thk, depth: opt.stiffenerDepth, lengthOrHeight: pos(e.height), directArea: 0, count: n });
+      rebarEntries.push(rebarEntry(`sr_${e.id}`, mark, 'column', pos(e.height), n, thk, opt.stiffenerDepth));
+      total += n;
+    }
+    if (total > 0) {
+      breakdown.push({ id: 'wb_stiff', mark: 'Stiffeners', elementLabel: 'Stiffener columns', qty: total, unit: 'pcs', detail: `Ends, every ${opt.stiffenerSpacing}m and both sides of each opening • ${thk}×${opt.stiffenerDepth}m` });
+      notes.push(`Stiffener columns: ${total} pcs at wall ends, max ${opt.stiffenerSpacing}m apart and at both jambs of every opening. Walls meeting at a corner may share one column — lower the count there if so.`);
+      badges.push(`${total} stiffeners`);
+    }
+  }
+
+  if (concreteEntries.length > 0) {
+    add(calcConcrete({ shape: 'column_beam', length: 0, width: 0, thickness: 0, diameter: 0, directVolume: 0, count: 1, mixClass: 'A', useReadyMix: false, wastePct: 5, entries: concreteEntries }, sub));
+    add(calcFormworks({ elementType: 'column', width: 0, depth: 0, lengthOrHeight: 0, directArea: 0, count: 1, plywoodType: 'ordinary_12', reuses: 3, wastePct: 10, entries: formEntries }, sub));
+    add(calcRebar({ mode: 'column_beam', length: 0, width: 0, spacingX: 0.2, spacingY: 0.2, layers: 1, memberLength: 0, memberCount: 0, mainBarCount: 4, coreWidth: 0.1, coreDepth: 0.1, stirrupSpacing: 0.2, stirrupSizeMm: 10, cutLength: 6, cutCount: 0, barSizeMm: 10, commercialLength: 6, spliceWastePct: 10, tieWireFactor: 0.015, entries: rebarEntries }, sub));
+    notes.push('Lintel and stiffener concrete uses Class A (1:2:4), ordinary 12mm plywood forms with 3 reuses.');
+  }
+
+  // Wall tiles (tile height band) and paint (rest of the wall) per side
+  let tileArea = 0;
+  let paintArea = 0;
+  for (const e of entries) {
+    const cnt = Math.max(1, pos(e.count));
+    const ops = openings.filter((x) => x.wallMark === e.mark);
+    const net = Math.max(0, pos(e.length) * pos(e.height) - pos(e.openingsArea) - wallOpeningArea(ops, e.mark));
+    const tileH = Math.min(pos(opt.tileHeight), pos(e.height));
+    const doorInBand = ops.filter((o) => o.kind === 'door').reduce((a, o) => a + pos(o.width) * Math.min(pos(o.height), tileH) * Math.max(1, pos(o.count)), 0);
+    const bandArea = Math.max(0, pos(e.length) * tileH - doorInBand);
+    const sidesTiled = Math.min(opt.tileSides, 2);
+    tileArea += bandArea * sidesTiled * cnt;
+    paintArea += (net * opt.paintSides - bandArea * Math.min(sidesTiled, opt.paintSides)) * cnt;
+  }
+  paintArea = Math.max(0, paintArea);
+
+  if (opt.tileSides > 0 && tileArea > 0) {
+    const t = calcTiling({ inputMode: 'direct_area', length: 0, width: 0, count: 1, deductionArea: 0, directArea: r2(tileArea), tileSizeKey: opt.tileSizeKey, customTileWcm: 30, customTileHcm: 60, settingMethod: 'adhesive', adhesiveCoverageSqm: 4.5, groutCoverageSqm: 7, wastePct: 10, entries: [{ id: 'wb_tile', mark: 'WT', label: 'Wall tiles', inputMode: 'direct_area', length: 0, widthOrHeight: 0, deductionArea: 0, directArea: r2(tileArea), count: 1 }] }, sub);
+    add(t);
+    breakdown.push({ id: 'wb_tiles', mark: 'Wall tiles', elementLabel: `Wall tiles ${opt.tileSizeKey} cm`, qty: r2(tileArea), unit: 'm²', detail: `${opt.tileSides} side${opt.tileSides > 1 ? 's' : ''} up to ${opt.tileHeight}m, minus doors` });
+    notes.push(`Wall tiles: ${r2(tileArea)} m² (${opt.tileSides} side, up to ${opt.tileHeight}m high, door openings deducted) with tile adhesive and grout.`);
+    badges.push(`${r2(tileArea)} m² tiles`);
+  }
+
+  if (opt.paintSides > 0 && paintArea > 0) {
+    const pnt = calcPainting({ inputMode: 'direct_area', length: 0, height: 0, count: 1, openingsArea: 0, directArea: r2(paintArea), system: opt.paintSystem, includeSkimcoat: opt.paintSkimcoat, primerCoats: 1, topcoatCoats: 2, wastePct: 5, entries: [{ id: 'wb_paint', mark: 'WP', label: 'Wall paint', inputMode: 'direct_area', length: 0, widthOrHeight: 0, deductionArea: 0, directArea: r2(paintArea), count: 1 }] }, sub);
+    add(pnt);
+    breakdown.push({ id: 'wb_paint', mark: 'Paint', elementLabel: 'Wall painting', qty: r2(paintArea), unit: 'm²', detail: `${opt.paintSides} side${opt.paintSides > 1 ? 's' : ''}${opt.paintSkimcoat ? ' + skimcoat' : ''}, 1 primer + 2 top coats, tiled band excluded` });
+    notes.push(`Painting: ${r2(paintArea)} m² (${opt.paintSides} side, openings and tiled areas excluded).`);
+    badges.push(`${r2(paintArea)} m² paint`);
+  }
+
+  return { materials, labor, equipment, notes, breakdown, badge: badges.length ? ` • ${badges.join(' • ')}` : '' };
+}
+
+/** Lintel and stiffener members a Wall Builder wall needs (shared with the Cutting List) */
+export function wallBuilderMembers(inputs: MasonryInputs): {
+  key: string; mark: string; kind: 'lintel' | 'stiffener'; length: number; count: number; width: number; depth: number;
+}[] {
+  const opt = inputs.builder;
+  if (!opt?.enabled) return [];
+  const thk = CHB_THICKNESS_M[inputs.chbSize];
+  const openings = (inputs.openings ?? []).filter((o) => pos(o.width) > 0 && pos(o.height) > 0);
+  const out: ReturnType<typeof wallBuilderMembers> = [];
+  for (const e of getMasonryEntries(inputs)) {
+    const cnt = Math.max(1, pos(e.count));
+    const ops = openings.filter((o) => o.wallMark === e.mark);
+    if (opt.lintels) {
+      for (const o of ops) {
+        out.push({ key: `L_${e.id}_${o.id}`, mark: `L-${o.mark}`, kind: 'lintel', length: r2(pos(o.width) + 2 * pos(opt.lintelBearing)), count: Math.max(1, pos(o.count)) * cnt, width: thk, depth: opt.lintelDepth });
+      }
+    }
+    if (opt.stiffeners && pos(e.height) > 0) {
+      const onWall = ops.reduce((a, o) => a + Math.max(1, pos(o.count)), 0);
+      const n = wallStiffenerCount(e.length, opt.stiffenerSpacing, onWall) * cnt;
+      if (n > 0) out.push({ key: `S_${e.id}`, mark: `SC-${e.mark}`, kind: 'stiffener', length: pos(e.height), count: n, width: thk, depth: opt.stiffenerDepth });
+    }
+  }
+  return out;
 }

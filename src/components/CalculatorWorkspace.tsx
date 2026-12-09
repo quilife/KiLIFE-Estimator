@@ -108,7 +108,7 @@ export const CalculatorWorkspace: React.FC<CalculatorWorkspaceProps> = ({
     return calculateTrade(activeTrade, inputs, ctx);
   }, [activeTrade, inputs, project, priceMap]);
 
-  const markCount = takeoff.markBreakdown.length;
+  const markCount = takeoff.markBreakdown.filter((m) => !m.id.startsWith('wb_')).length;
   const canSplit = markCount > 1 && activeTrade !== 'road_general';
   const matPct =
     takeoff.directCost > 0 ? Math.round((takeoff.materialCost / takeoff.directCost) * 100) : 0;

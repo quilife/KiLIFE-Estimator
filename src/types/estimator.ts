@@ -328,6 +328,42 @@ export interface MasonryEntry {
   count: number;
 }
 
+/** A door or window in the Wall Builder openings schedule (D1, W1) */
+export interface WallOpening {
+  id: string;
+  mark: string;
+  kind: 'door' | 'window';
+  width: number;
+  height: number;
+  count: number;
+  /** Mark of the CHB wall this opening sits in (e.g. "W1") */
+  wallMark: string;
+}
+
+/** Wall Builder: one wall entry also produces lintels, stiffeners, paint and tiles */
+export interface WallBuilderOptions {
+  enabled: boolean;
+  lintels: boolean;
+  /** Lintel depth (m); width follows the CHB thickness */
+  lintelDepth: number;
+  /** Lintel bearing past each side of the opening (m) */
+  lintelBearing: number;
+  stiffeners: boolean;
+  /** Max spacing between stiffener columns along the wall (m) */
+  stiffenerSpacing: number;
+  /** Stiffener column depth along the wall (m); width follows the CHB thickness */
+  stiffenerDepth: number;
+  /** Add plaster on the jambs, head and sill of each opening */
+  plasterReturns: boolean;
+  paintSides: 0 | 1 | 2;
+  paintSystem: PaintingInputs['system'];
+  paintSkimcoat: boolean;
+  tileSides: 0 | 1 | 2;
+  /** Wall tile height from floor (m) */
+  tileHeight: number;
+  tileSizeKey: Exclude<TilingInputs['tileSizeKey'], 'custom'>;
+}
+
 export interface MasonryInputs {
   length: number;
   height: number;
@@ -340,6 +376,10 @@ export interface MasonryInputs {
   plasterThicknessMm: 12 | 16 | 20 | 25;
   wastePct: number;
   entries?: MasonryEntry[];
+  /** Wall Builder openings schedule (doors/windows deducted from their wall) */
+  openings?: WallOpening[];
+  /** Wall Builder automation options (off for older projects) */
+  builder?: WallBuilderOptions;
 }
 
 export interface AreaScheduleEntry {

@@ -12,6 +12,8 @@ import {
   calcFormworksEntryArea,
   calcRebarEntryStats,
   CONCRETE_TYPE_LABELS,
+  DEFAULT_WALL_BUILDER,
+  wallOpeningArea,
   EARTHWORKS_TYPE_LABELS,
   FORMWORKS_TYPE_LABELS,
   getCeilingEntries,
@@ -63,6 +65,8 @@ import type {
   SlabTypeMode,
   TilingInputs,
   TradeId,
+  WallBuilderOptions,
+  WallOpening,
 } from '../types/estimator';
 import { formatQty } from '../utils/formatters';
 import { CustomBoqForm } from './CustomBoqForm';
@@ -1971,6 +1975,21 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
     };
 
     const allIds = entries.map((e) => e.id);
+    const openings: WallOpening[] = v.openings ?? [];
+    const setOpenings = (next: WallOpening[]) => set({ openings: next });
+    const patchOpening = (id: string, p: Partial<WallOpening>) =>
+      setOpenings(openings.map((o) => (o.id === id ? { ...o, ...p } : o)));
+    const addOpening = (kind: WallOpening['kind']) => {
+      const prefix = kind === 'door' ? 'D' : 'WN';
+      const w = kind === 'door' ? 0.9 : 1.2;
+      const h = kind === 'door' ? 2.1 : 1.2;
+      setOpenings([
+        ...openings,
+        { id: makeEntryId('op'), mark: nextAutoMark(openings.map((o) => o.mark), prefix), kind, width: w, height: h, count: 1, wallMark: marks[0] ?? 'W1' },
+      ]);
+    };
+    const wb: WallBuilderOptions = v.builder ?? { ...DEFAULT_WALL_BUILDER, enabled: false };
+    const setWb = (p: Partial<WallBuilderOptions>) => set({ builder: { ...wb, ...p } });
 
     return (
       <div className="space-y-4">
@@ -1981,9 +2000,18 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
           />
 
           {entries.map((row, idx) => {
-            const net = Math.max(0, row.length * row.height * Math.max(1, row.count) - row.openingsArea);
-            const patchRow = (p: Partial<MasonryEntry>) =>
-              setEntries(entries.map((e) => (e.id === row.id ? { ...e, ...p } : e)));
+            const schedOpen = wallOpeningArea(openings, row.mark);
+            const net = Math.max(0, (row.length * row.height - schedOpen) * Math.max(1, row.count) - row.openingsArea);
+            const patchRow = (p: Partial<MasonryEntry>) => {
+              const nextEntries = entries.map((e) => (e.id === row.id ? { ...e, ...p } : e));
+              if (p.mark !== undefined && p.mark !== row.mark) {
+                onChange({
+                  ...v,
+                  entries: nextEntries,
+                  openings: openings.map((o) => (o.wallMark === row.mark ? { ...o, wallMark: p.mark as string } : o)),
+                });
+              } else setEntries(nextEntries);
+            };
             const rowOpen = isRowOpen(row.id, idx, allIds);
 
             return (
@@ -1991,7 +2019,7 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
                 key={row.id}
                 mark={row.mark}
                 onChangeMark={(mark) => patchRow({ mark })}
-                collapsedSummary={`${MASONRY_WALL_LABELS[row.wallType]} • ${row.length}×${row.height}m × ${row.count}${row.openingsArea > 0 ? ` − ${row.openingsArea}m² open` : ''}`}
+                collapsedSummary={`${MASONRY_WALL_LABELS[row.wallType]} • ${row.length}×${row.height}m × ${row.count}${row.openingsArea + schedOpen > 0 ? ` − ${formatQty(Math.round((row.openingsArea + schedOpen * Math.max(1, row.count)) * 100) / 100)}m² open` : ''}`}
                 isOpen={rowOpen}
                 onToggleOpen={() => toggleRow(row.id, allIds)}
                 typeSlot={
@@ -2022,7 +2050,7 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <NumField compact label="Wall Length" value={row.length} onChange={(length) => patchRow({ length })} unit="m" step={0.1} />
                   <NumField compact label="Wall Height" value={row.height} onChange={(height) => patchRow({ height })} unit="m" step={0.1} />
-                  <NumField compact label="Openings Deduct" value={row.openingsArea} onChange={(openingsArea) => patchRow({ openingsArea })} unit="m²" step={0.5} />
+                  <NumField compact label={schedOpen > 0 ? 'Extra Deduct' : 'Openings Deduct'} hint={schedOpen > 0 ? `+ ${formatQty(Math.round(schedOpen * 100) / 100)} m² from doors & windows` : undefined} value={row.openingsArea} onChange={(openingsArea) => patchRow({ openingsArea })} unit="m²" step={0.5} />
                   <NumField compact label="Count" value={row.count} onChange={(count) => patchRow({ count })} unit="nos" step={1} min={1} />
                 </div>
               </ScheduleRowCard>
@@ -2037,6 +2065,128 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
               { label: `Fence (${nextAutoMark(marks, 'PF')})`, onClick: () => addWall('fence', 'PF', 20, 2.2, 0) },
             ]}
           />
+        </div>
+
+        <div className="space-y-2 border-t border-black/[0.06] pt-3.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#1D1D1F]">Doors & windows</span>
+            <span className="text-[11px] text-[#86868B]">Deducted from the wall they sit in</span>
+          </div>
+          {openings.length > 0 && (
+            <div className="overflow-x-auto rounded-xl border border-black/[0.08]">
+              <table className="w-full min-w-[560px] text-[12px]">
+                <thead className="bg-black/[0.02] text-left text-[11px] text-[#6E6E73]">
+                  <tr>
+                    <th className="px-2.5 py-2 font-medium">Mark</th>
+                    <th className="px-2 py-2 font-medium">Type</th>
+                    <th className="px-2 py-2 font-medium">Width (m)</th>
+                    <th className="px-2 py-2 font-medium">Height (m)</th>
+                    <th className="px-2 py-2 font-medium">Qty</th>
+                    <th className="px-2 py-2 font-medium">In wall</th>
+                    <th className="px-2 py-2 text-right font-medium">Area</th>
+                    <th className="w-8" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {openings.map((o) => (
+                    <tr key={o.id} className="border-t border-black/[0.06]">
+                      <td className="px-2.5 py-1.5">
+                        <input value={o.mark} onChange={(e) => patchOpening(o.id, { mark: e.target.value })} className="apple-input w-16 rounded-md px-2 py-1 font-mono text-xs" aria-label="Opening mark" />
+                      </td>
+                      <td className="px-2 py-1.5">
+                        <select value={o.kind} onChange={(e) => patchOpening(o.id, { kind: e.target.value as WallOpening['kind'] })} className="apple-input rounded-md px-2 py-1 text-xs" aria-label="Opening type">
+                          <option value="door">Door</option>
+                          <option value="window">Window</option>
+                        </select>
+                      </td>
+                      {(['width', 'height', 'count'] as const).map((k) => (
+                        <td key={k} className="px-2 py-1.5">
+                          <input type="number" min={0} step={k === 'count' ? 1 : 0.05} value={o[k]} onChange={(e) => patchOpening(o.id, { [k]: Math.max(0, Number(e.target.value) || 0) })} className="apple-input w-20 rounded-md px-2 py-1 text-xs" aria-label={k} />
+                        </td>
+                      ))}
+                      <td className="px-2 py-1.5">
+                        <select value={o.wallMark} onChange={(e) => patchOpening(o.id, { wallMark: e.target.value })} className="apple-input rounded-md px-2 py-1 font-mono text-xs" aria-label="Wall">
+                          {!marks.includes(o.wallMark) && <option value={o.wallMark}>{o.wallMark || '—'} (missing)</option>}
+                          {marks.map((m) => (
+                            <option key={m} value={m}>{m}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-2 py-1.5 text-right font-mono-num text-[#1D1D1F]">{formatQty(Math.round(o.width * o.height * Math.max(1, o.count) * 100) / 100)} m²</td>
+                      <td className="px-1 py-1.5 text-right">
+                        <button type="button" onClick={() => setOpenings(openings.filter((x) => x.id !== o.id))} className="btn-press rounded p-1 text-[#86868B] hover:text-[#D70015]" aria-label={`Remove ${o.mark}`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <AddMarkBar
+            buttons={[
+              { label: `Door (${nextAutoMark(openings.map((o) => o.mark), 'D')})`, onClick: () => addOpening('door') },
+              { label: `Window (${nextAutoMark(openings.map((o) => o.mark), 'WN')})`, onClick: () => addOpening('window') },
+            ]}
+          />
+        </div>
+
+        <div className="space-y-3 border-t border-black/[0.06] pt-3.5">
+          <ToggleRow
+            label="Wall Builder — also calculate lintels, stiffeners, paint and wall tiles"
+            description="Everything below follows the walls and openings above and updates when they change"
+            checked={wb.enabled}
+            onChange={(enabled) => set({ builder: { ...wb, enabled } })}
+          />
+          {wb.enabled && (
+            <div className="space-y-3 rounded-xl border border-black/[0.08] bg-black/[0.015] p-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <ToggleRow label="Lintel beams over doors and windows" description="Concrete, 4-10mm bars, 10mm ties @ 200mm, forms" checked={wb.lintels} onChange={(lintels) => setWb({ lintels })} />
+                  {wb.lintels && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <NumField compact label="Lintel depth" value={wb.lintelDepth} onChange={(lintelDepth) => setWb({ lintelDepth })} unit="m" step={0.05} />
+                      <NumField compact label="Bearing each side" value={wb.lintelBearing} onChange={(lintelBearing) => setWb({ lintelBearing })} unit="m" step={0.05} />
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <ToggleRow label="Stiffener columns" description="At wall ends, along the wall and at both sides of every opening" checked={wb.stiffeners} onChange={(stiffeners) => setWb({ stiffeners })} />
+                  {wb.stiffeners && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <NumField compact label="Max spacing" value={wb.stiffenerSpacing} onChange={(stiffenerSpacing) => setWb({ stiffenerSpacing })} unit="m" step={0.25} />
+                      <NumField compact label="Column depth" value={wb.stiffenerDepth} onChange={(stiffenerDepth) => setWb({ stiffenerDepth })} unit="m" step={0.05} />
+                    </div>
+                  )}
+                </div>
+              </div>
+              {v.plasterSides > 0 && (
+                <ToggleRow label="Plaster the opening edges" description="Jambs, head and sill of each door and window" checked={wb.plasterReturns} onChange={(plasterReturns) => setWb({ plasterReturns })} />
+              )}
+              <div className="grid grid-cols-1 gap-3 border-t border-black/[0.06] pt-3 sm:grid-cols-2">
+                <div className="space-y-2.5">
+                  <SegmentedButtons label="Paint" value={wb.paintSides} onChange={(paintSides) => setWb({ paintSides: paintSides as 0 | 1 | 2 })} options={[{ value: 0, label: 'None' }, { value: 1, label: '1 Side' }, { value: 2, label: 'Both Sides' }]} />
+                  {wb.paintSides > 0 && (
+                    <>
+                      <SelectField label="Paint system" value={wb.paintSystem} onChange={(paintSystem) => setWb({ paintSystem })} options={[{ value: 'interior_latex', label: 'Interior latex' }, { value: 'exterior_elastomeric', label: 'Exterior elastomeric' }, { value: 'wood_steel_enamel', label: 'Enamel' }]} />
+                      <ToggleRow label="Skimcoat first" description="Putty / skimcoat before primer" checked={wb.paintSkimcoat} onChange={(paintSkimcoat) => setWb({ paintSkimcoat })} />
+                    </>
+                  )}
+                </div>
+                <div className="space-y-2.5">
+                  <SegmentedButtons label="Wall tiles" value={wb.tileSides} onChange={(tileSides) => setWb({ tileSides: tileSides as 0 | 1 | 2 })} options={[{ value: 0, label: 'None' }, { value: 1, label: '1 Side' }, { value: 2, label: 'Both Sides' }]} />
+                  {wb.tileSides > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <NumField compact label="Tile up to" value={wb.tileHeight} onChange={(tileHeight) => setWb({ tileHeight })} unit="m" step={0.1} />
+                      <SelectField compact label="Tile size (cm)" value={wb.tileSizeKey} onChange={(tileSizeKey) => setWb({ tileSizeKey })} options={[{ value: '20x100', label: '20×100' }, { value: '30x30', label: '30×30' }, { value: '30x60', label: '30×60' }, { value: '40x40', label: '40×40' }, { value: '60x60', label: '60×60' }, { value: '60x120', label: '60×120' }]} />
+                    </div>
+                  )}
+                  <p className="text-[11px] leading-relaxed text-[#86868B]">Paint skips the tiled band on the same side. Door openings are deducted from the tiles.</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 border-t border-black/[0.06] pt-3.5 sm:grid-cols-2">
