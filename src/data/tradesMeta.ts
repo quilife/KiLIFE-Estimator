@@ -476,6 +476,26 @@ export const TRADES_META: TradeMeta[] = [
       ],
     },
   },
+  {
+    id: 'room_finishes',
+    name: 'Room Builder (Finishes)',
+    shortName: 'Room Builder',
+    sector: 'vertical',
+    division: 'architectural',
+    dpwhCode: 'Item 1018/1032/1003',
+    tagline: 'One entry per room (R1, R2) • floor, skirting, walls, ceiling, cornice & waterproofing',
+    defaultInputs: {
+      paintSystem: 'interior_latex',
+      skimcoat: true,
+      tileWastePct: 10,
+      toppingMm: 25,
+      entries: [
+        { id: 'rm_1', mark: 'R1', label: 'Living & Dining', length: 6, width: 4.5, areaOverride: 0, perimeterOverride: 0, height: 2.7, count: 1, doors: 2, doorWidth: 0.9, doorHeight: 2.1, windowArea: 3.6, floor: 'tile', floorTile: '60x60', walls: 'paint', wallTile: '30x60', wallTileHeight: 1.5, ceiling: 'gypsum', ceilingPaint: true, skirting: 'tile', cornice: true, waterproofing: false },
+        { id: 'rm_2', mark: 'R2', label: 'Bedroom 1', length: 4, width: 3.5, areaOverride: 0, perimeterOverride: 0, height: 2.7, count: 1, doors: 1, doorWidth: 0.8, doorHeight: 2.1, windowArea: 1.44, floor: 'tile', floorTile: '60x60', walls: 'paint', wallTile: '30x60', wallTileHeight: 1.5, ceiling: 'gypsum', ceilingPaint: true, skirting: 'tile', cornice: true, waterproofing: false },
+        { id: 'rm_3', mark: 'R3', label: 'Toilet & Bath', length: 2, width: 1.5, areaOverride: 0, perimeterOverride: 0, height: 2.4, count: 1, doors: 1, doorWidth: 0.7, doorHeight: 2.1, windowArea: 0.24, floor: 'tile', floorTile: '30x30', walls: 'tile_full', wallTile: '30x60', wallTileHeight: 2.4, ceiling: 'fiber_cement', ceilingPaint: true, skirting: 'none', cornice: false, waterproofing: true },
+      ],
+    },
+  },
   // --- Horizontal Works (Roads & Civil Infrastructure — DPWH Vol. II) ---
   {
     id: 'road_general',

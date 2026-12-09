@@ -32,6 +32,8 @@ import type {
   RoadPavementInputs,
   RoofingEntry,
   RoofingInputs,
+  RoomEntry,
+  RoomFinishesInputs,
   TakeoffResult,
   TilingInputs,
   TradeId,
@@ -1645,6 +1647,8 @@ export function calculateTradeRaw(
       return calcCeilingDrywall(inputs as CeilingDrywallInputs, ctx);
     case 'roofing':
       return calcRoofing(inputs as RoofingInputs, ctx);
+    case 'room_finishes':
+      return calcRoomFinishes(inputs as RoomFinishesInputs, ctx);
     case 'road_general':
       return calcRoadGeneral(inputs as RoadGeneralInputs, ctx);
     case 'road_earthworks':
@@ -1762,6 +1766,14 @@ function splitScheduleByMarkRaw(
         inputs: { ...v, entries: [e] },
       }));
     }
+    case 'room_finishes': {
+      const v = inputs as RoomFinishesInputs;
+      return (v.entries ?? []).map((e) => ({
+        mark: e.mark,
+        title: makeTitle(e.mark, `${e.label || 'Room'} finishes`),
+        inputs: { ...v, entries: [e] },
+      }));
+    }
     case 'road_general':
     case 'road_earthworks':
     case 'road_base':
@@ -1837,16 +1849,18 @@ function mergeLines(
   equip: EquipmentLine[],
   extraEquip: EquipmentLine[]
 ) {
+  const joinNotes = (x?: string, y?: string) => Array.from(new Set([x, y].filter(Boolean))).join(' + ');
   mergeInto(mats, extraMats, (a, b) => {
     a.rawQty = r2(a.rawQty + b.rawQty);
-    a.orderQty = r2(a.orderQty + b.orderQty);
-    a.total = r2(a.total + b.total);
-    a.note = [a.note, b.note].filter(Boolean).join(' + ');
+    // Sum the raw need first, then round up once, so whole units are not over-ordered per source
+    a.orderQty = a.rawQty === 0 ? 0 : WHOLE_UNITS.has(a.unit) ? ceilClean(a.rawQty) : a.rawQty;
+    a.total = r2(a.orderQty * a.unitPrice);
+    a.note = joinNotes(a.note, b.note);
   });
   mergeInto(labor, extraLabor, (a, b) => {
     a.qty = r2(a.qty + b.qty);
     a.total = r2(a.total + b.total);
-    a.note = [a.note, b.note].filter(Boolean).join(' + ');
+    a.note = joinNotes(a.note, b.note);
   });
   mergeInto(equip, extraEquip, (a, b) => {
     a.qty = r2(a.qty + b.qty);
@@ -1995,4 +2009,164 @@ export function wallBuilderMembers(inputs: MasonryInputs): {
     }
   }
   return out;
+}
+
+
+// --- ROOM BUILDER (room → floor, skirting, walls, ceiling, cornice, waterproofing) ---
+
+export interface RoomQuantities {
+  floorArea: number;
+  perimeter: number;
+  wallNet: number;
+  wallTileArea: number;
+  paintArea: number;
+  skirting: number;
+  cornice: number;
+  ceilingArea: number;
+  waterproofArea: number;
+}
+
+/** Quantities for ONE copy of a room (multiply by count) */
+export function roomQuantities(e: RoomEntry): RoomQuantities {
+  const floorArea = pos(e.areaOverride) > 0 ? pos(e.areaOverride) : pos(e.length) * pos(e.width);
+  const perimeter = pos(e.perimeterOverride) > 0 ? pos(e.perimeterOverride) : 2 * (pos(e.length) + pos(e.width));
+  const h = pos(e.height);
+  const doors = Math.max(0, Math.round(pos(e.doors)));
+  const doorW = pos(e.doorWidth);
+  const doorH = Math.min(pos(e.doorHeight), h);
+  const doorArea = doors * doorW * doorH;
+  const wallNet = Math.max(0, perimeter * h - doorArea - pos(e.windowArea));
+
+  let wallTileArea = 0;
+  if (e.walls === 'tile_full') wallTileArea = wallNet;
+  else if (e.walls === 'tile_partial') {
+    const th = Math.min(pos(e.wallTileHeight), h);
+    wallTileArea = Math.max(0, perimeter * th - doors * doorW * Math.min(doorH, th));
+  }
+  const paintArea = e.walls === 'paint' ? wallNet : e.walls === 'tile_partial' ? Math.max(0, wallNet - wallTileArea) : 0;
+  const skirting = e.skirting !== 'none' && e.walls !== 'tile_full' ? Math.max(0, perimeter - doors * doorW) : 0;
+  const cornice = e.cornice && e.ceiling !== 'none' ? perimeter : 0;
+  const ceilingArea = e.ceiling !== 'none' ? floorArea : 0;
+  const waterproofArea = e.waterproofing ? floorArea + Math.max(0, perimeter - doors * doorW) * 0.3 : 0;
+  return { floorArea, perimeter, wallNet, wallTileArea, paintArea, skirting, cornice, ceilingArea, waterproofArea };
+}
+
+export function calcRoomFinishes(inputs: RoomFinishesInputs, ctx: CalcContext): TakeoffResult {
+  const entries = inputs.entries ?? [];
+  const sub: CalcContext = { ...ctx, laborPctOverride: null };
+  const materials: MaterialLine[] = [];
+  const labor: LaborLine[] = [];
+  const equipment: EquipmentLine[] = [];
+  const notes: string[] = [];
+  const add = (t: TakeoffResult) => mergeLines(materials, t.materials, labor, t.labor, equipment, t.equipment);
+  const breakdown: MarkBreakdownLine[] = [];
+
+  const floorTiles = new Map<string, number>();
+  const wallTiles = new Map<string, number>();
+  let topping = 0, paint = 0, skirtTile = 0, skirtWood = 0, cornice = 0, ceilPaint = 0, waterproof = 0, totalFloor = 0;
+  const ceilings: Record<'gypsum' | 'fiber_cement', number> = { gypsum: 0, fiber_cement: 0 };
+
+  for (const e of entries) {
+    const n = Math.max(1, pos(e.count));
+    const q = roomQuantities(e);
+    totalFloor += q.floorArea * n;
+    if (e.floor === 'tile') floorTiles.set(e.floorTile, (floorTiles.get(e.floorTile) ?? 0) + q.floorArea * n);
+    if (e.floor === 'plain_cement') topping += q.floorArea * n;
+    if (q.wallTileArea > 0) wallTiles.set(e.wallTile, (wallTiles.get(e.wallTile) ?? 0) + q.wallTileArea * n);
+    paint += q.paintArea * n;
+    if (e.skirting === 'tile') skirtTile += q.skirting * n;
+    if (e.skirting === 'wood') skirtWood += q.skirting * n;
+    cornice += q.cornice * n;
+    if (e.ceiling !== 'none') {
+      ceilings[e.ceiling] += q.ceilingArea * n;
+      if (e.ceilingPaint) ceilPaint += q.ceilingArea * n;
+    }
+    waterproof += q.waterproofArea * n;
+    const bits = [
+      e.floor === 'tile' ? `${e.floorTile} floor` : e.floor === 'plain_cement' ? 'cement floor' : '',
+      e.walls === 'paint' ? 'painted walls' : e.walls === 'tile_full' ? 'tiled walls' : e.walls === 'tile_partial' ? `tiles to ${e.wallTileHeight}m` : '',
+      e.ceiling === 'gypsum' ? 'gypsum ceiling' : e.ceiling === 'fiber_cement' ? 'fiber-cement ceiling' : '',
+      e.waterproofing ? 'waterproofed' : '',
+    ].filter(Boolean);
+    breakdown.push({
+      id: e.id,
+      mark: e.mark || 'R1',
+      elementLabel: e.label || 'Room',
+      qty: r2(q.floorArea * n),
+      unit: 'm²',
+      detail: `${pos(e.areaOverride) > 0 ? `${e.areaOverride} m²` : `${e.length}×${e.width}m`} × ${n} • ${bits.join(', ')}`,
+    });
+  }
+
+  const tile = (area: number, size: string, id: string, label: string) =>
+    add(calcTiling({ inputMode: 'direct_area', length: 0, width: 0, count: 1, deductionArea: 0, directArea: r2(area), tileSizeKey: size as RoomEntry['floorTile'], customTileWcm: 60, customTileHcm: 60, settingMethod: 'adhesive', adhesiveCoverageSqm: 4.5, groutCoverageSqm: 7, wastePct: inputs.tileWastePct, entries: [{ id, mark: id, label, inputMode: 'direct_area', length: 0, widthOrHeight: 0, deductionArea: 0, directArea: r2(area), count: 1 }] }, sub));
+  for (const [size, area] of floorTiles) {
+    tile(area, size, `ft_${size}`, 'Floor tiles');
+    notes.push(`Floor tiles ${size} cm: ${r2(area)} m².`);
+  }
+  for (const [size, area] of wallTiles) {
+    tile(area, size, `wt_${size}`, 'Wall tiles');
+    notes.push(`Wall tiles ${size} cm: ${r2(area)} m² (door openings deducted).`);
+  }
+  if (topping > 0) {
+    const vol = topping * (pos(inputs.toppingMm) / 1000) * 1.05;
+    mergeLines(materials, [makeMaterial(sub, 'cement_portland_40kg', vol * 14.5, `Floor topping 1:2 (${inputs.toppingMm}mm) @ 14.5 bags/m³`), makeMaterial(sub, 'sand_washed_m3', vol * 1.0, 'Floor topping sand @ 1.0 m³/m³')], labor, [], equipment, []);
+    labor.push(makeLabor(sub, 'labor_floor_topping_sqm', topping, `${r2(topping)} m² plain cement finish`));
+    notes.push(`Plain cement floor: ${r2(topping)} m² × ${inputs.toppingMm}mm topping.`);
+  }
+  const paintRun = (area: number, system: RoomFinishesInputs['paintSystem'], skim: boolean, id: string) =>
+    add(calcPainting({ inputMode: 'direct_area', length: 0, height: 0, count: 1, openingsArea: 0, directArea: r2(area), system, includeSkimcoat: skim, primerCoats: 1, topcoatCoats: 2, wastePct: 5, entries: [{ id, mark: id, label: id, inputMode: 'direct_area', length: 0, widthOrHeight: 0, deductionArea: 0, directArea: r2(area), count: 1 }] }, sub));
+  if (paint > 0) {
+    paintRun(paint, inputs.paintSystem, inputs.skimcoat, 'Walls');
+    notes.push(`Wall paint: ${r2(paint)} m² (doors, windows and tiled areas deducted).`);
+  }
+  for (const k of ['gypsum', 'fiber_cement'] as const) {
+    if (ceilings[k] <= 0) continue;
+    add(calcCeilingDrywall({ mode: 'ceiling', length: 0, widthOrHeight: 0, count: 1, openingsArea: 0, boardType: k === 'gypsum' ? 'gypsum_9mm' : 'ficem_4_5mm', framingSpacing: 0.6, wastePct: 10, entries: [{ id: `cl_${k}`, mark: 'CL', label: 'Ceiling', inputMode: 'direct_area', length: 0, widthOrHeight: 0, deductionArea: 0, directArea: r2(ceilings[k]), count: 1 }] }, sub));
+    notes.push(`${k === 'gypsum' ? 'Gypsum 9mm' : 'Fiber-cement 4.5mm'} ceiling: ${r2(ceilings[k])} m² with metal framing.`);
+  }
+  if (ceilPaint > 0) {
+    paintRun(ceilPaint, 'ceiling_latex', false, 'Ceiling');
+    notes.push(`Ceiling paint: ${r2(ceilPaint)} m².`);
+  }
+  const lm = (priceId: string, laborId: string, qty: number, label: string) => {
+    if (qty <= 0) return;
+    mergeLines(materials, [makeMaterial(sub, priceId, qty * 1.05, `${label} + 5% cutting waste`)], labor, [makeLabor(sub, laborId, qty, label)], equipment, []);
+  };
+  lm('skirting_tile_lm', 'labor_skirting_lm', skirtTile, `${r2(skirtTile)} l.m. tile skirting`);
+  lm('skirting_wood_lm', 'labor_skirting_lm', skirtWood, `${r2(skirtWood)} l.m. wood/PVC skirting`);
+  lm('cornice_lm', 'labor_cornice_lm', cornice, `${r2(cornice)} l.m. cornice`);
+  if (skirtTile + skirtWood > 0) notes.push(`Skirting: ${r2(skirtTile + skirtWood)} l.m. (room perimeter minus doors; not added where walls are fully tiled).`);
+  if (cornice > 0) notes.push(`Cornice: ${r2(cornice)} l.m. around ceilings.`);
+  if (waterproof > 0) {
+    mergeLines(materials, [makeMaterial(sub, 'waterproofing_cementitious_20kg', waterproof / 10, `2 coats ≈ 10 m²/pail`)], labor, [makeLabor(sub, 'labor_waterproofing_sqm', waterproof, 'Floor + 300mm wall upturn')], equipment, []);
+    notes.push(`Waterproofing: ${r2(waterproof)} m² (floor + 300mm up the walls, minus doors).`);
+  }
+
+  const marksSummary = formatMarksSummary(entries.map((e) => e.mark || 'R1'));
+  const parts = [
+    `${entries.length} room${entries.length === 1 ? '' : 's'} (${marksSummary})`,
+    `${r2(totalFloor)} m² floor`,
+    paint > 0 ? `${r2(paint)} m² paint` : '',
+    skirtTile + skirtWood > 0 ? `${r2(skirtTile + skirtWood)} l.m. skirting` : '',
+  ].filter(Boolean);
+
+  return finalizeTakeoff(
+    {
+      tradeId: 'room_finishes',
+      division: 'architectural',
+      dpwhItemCode: 'Item 1018 / 1032 / 1003',
+      dpwhItemTitle: 'Room Finishes (Floor, Walls, Ceiling)',
+      primaryQty: r2(totalFloor),
+      primaryUnit: 'm²',
+      summaryBadge: parts.join(' • '),
+      marksSummary,
+      markBreakdown: breakdown,
+      formulaNotes: notes,
+      materials,
+      labor,
+      equipment,
+    },
+    ctx
+  );
 }

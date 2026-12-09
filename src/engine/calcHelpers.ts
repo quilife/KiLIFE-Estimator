@@ -17,7 +17,7 @@ export interface CalcContext {
   steelGrade?: SteelGrade;
 }
 
-export const WHOLE_UNITS = new Set(['bag', 'pc', 'sheet', 'pack', 'gal', 'roll', 'tube']);
+export const WHOLE_UNITS = new Set(['bag', 'pc', 'sheet', 'pack', 'gal', 'roll', 'tube', 'pail']);
 
 export function r2(n: number): number {
   return Math.round(n * 100) / 100;

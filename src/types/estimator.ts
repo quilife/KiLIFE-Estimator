@@ -21,6 +21,7 @@ export type TradeId =
   | 'painting'
   | 'ceiling_drywall'
   | 'roofing'
+  | 'room_finishes'
   | 'road_general'
   | 'road_earthworks'
   | 'road_base'
@@ -620,6 +621,45 @@ export interface CustomBoqInputs {
   entries: CustomBoqLineEntry[];
 }
 
+/** Room Builder: one room → floor, skirting, walls, ceiling, cornice, waterproofing */
+export interface RoomEntry {
+  id: string;
+  mark: string;
+  label: string;
+  length: number;
+  width: number;
+  /** Floor area override for odd shapes (0 = length × width) */
+  areaOverride: number;
+  /** Perimeter override for odd shapes (0 = 2 × (length + width)) */
+  perimeterOverride: number;
+  height: number;
+  count: number;
+  doors: number;
+  doorWidth: number;
+  doorHeight: number;
+  /** Total window area in this room (m²) */
+  windowArea: number;
+  floor: 'tile' | 'plain_cement' | 'none';
+  floorTile: Exclude<TilingInputs['tileSizeKey'], 'custom'>;
+  walls: 'paint' | 'tile_partial' | 'tile_full' | 'none';
+  wallTile: Exclude<TilingInputs['tileSizeKey'], 'custom'>;
+  wallTileHeight: number;
+  ceiling: 'gypsum' | 'fiber_cement' | 'none';
+  ceilingPaint: boolean;
+  skirting: 'tile' | 'wood' | 'none';
+  cornice: boolean;
+  waterproofing: boolean;
+}
+
+export interface RoomFinishesInputs {
+  paintSystem: PaintingInputs['system'];
+  skimcoat: boolean;
+  tileWastePct: number;
+  /** Floor topping thickness for plain cement finish (mm) */
+  toppingMm: number;
+  entries: RoomEntry[];
+}
+
 /** A locked or removed takeoff line (manual control over automatic quantities) */
 export interface LineLock {
   priceId: string;
@@ -665,6 +705,7 @@ export type AnyTradeInputs =
   | PaintingInputs
   | CeilingDrywallInputs
   | RoofingInputs
+  | RoomFinishesInputs
   | RoadGeneralInputs
   | RoadEarthworksInputs
   | RoadBaseInputs

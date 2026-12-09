@@ -13,6 +13,7 @@ import {
   calcRebarEntryStats,
   CONCRETE_TYPE_LABELS,
   DEFAULT_WALL_BUILDER,
+  roomQuantities,
   wallOpeningArea,
   EARTHWORKS_TYPE_LABELS,
   FORMWORKS_TYPE_LABELS,
@@ -61,6 +62,8 @@ import type {
   RebarInputs,
   RoofingEntry,
   RoofingInputs,
+  RoomEntry,
+  RoomFinishesInputs,
   SlabDetailingStyle,
   SlabTypeMode,
   TilingInputs,
@@ -1950,6 +1953,125 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
   }
 
   // 5. MASONRY
+  if (tradeId === 'room_finishes') {
+    const v = inputs as RoomFinishesInputs;
+    const entries = v.entries ?? [];
+    const marks = entries.map((e) => e.mark);
+    const allIds = entries.map((e) => e.id);
+    const set = (patch: Partial<RoomFinishesInputs>) => onChange({ ...v, ...patch });
+    const setEntries = (next: RoomEntry[]) => set({ entries: next });
+    const TILE_OPTS = (['20x100', '30x30', '30x60', '40x40', '60x60', '60x120'] as const).map((k) => ({ value: k, label: `${k.replace('x', '×')} cm` }));
+    const addRoom = (preset: 'room' | 'tb' | 'kitchen') => {
+      const id = makeEntryId('rm');
+      const base: RoomEntry = {
+        id, mark: nextAutoMark(marks, 'R'), label: 'Bedroom', length: 3.5, width: 3, areaOverride: 0, perimeterOverride: 0, height: 2.7, count: 1,
+        doors: 1, doorWidth: 0.8, doorHeight: 2.1, windowArea: 1.44, floor: 'tile', floorTile: '60x60', walls: 'paint', wallTile: '30x60',
+        wallTileHeight: 1.5, ceiling: 'gypsum', ceilingPaint: true, skirting: 'tile', cornice: true, waterproofing: false,
+      };
+      const room: RoomEntry =
+        preset === 'tb'
+          ? { ...base, label: 'Toilet & Bath', length: 2, width: 1.5, height: 2.4, doorWidth: 0.7, windowArea: 0.24, floorTile: '30x30', walls: 'tile_full', ceiling: 'fiber_cement', skirting: 'none', cornice: false, waterproofing: true }
+          : preset === 'kitchen'
+            ? { ...base, label: 'Kitchen', length: 3, width: 2.5, walls: 'tile_partial', wallTileHeight: 1.5, waterproofing: false }
+            : base;
+      setEntries([...entries, room]);
+      focusNewRow(id);
+    };
+
+    return (
+      <div className="space-y-4">
+        <div className="space-y-2.5">
+          <ScheduleHeader title="Room Schedule — R1, R2, T&B" {...getScheduleHeaderProps(allIds)} />
+          {entries.map((row, idx) => {
+            const patchRow = (p: Partial<RoomEntry>) => setEntries(entries.map((e) => (e.id === row.id ? { ...e, ...p } : e)));
+            const q = roomQuantities(row);
+            const n = Math.max(1, row.count);
+            return (
+              <ScheduleRowCard
+                key={row.id}
+                mark={row.mark}
+                onChangeMark={(mark) => patchRow({ mark })}
+                collapsedSummary={`${row.label || 'Room'} • ${row.areaOverride > 0 ? `${row.areaOverride} m²` : `${row.length}×${row.width}m`} × ${n}`}
+                isOpen={isRowOpen(row.id, idx, allIds)}
+                onToggleOpen={() => toggleRow(row.id, allIds)}
+                typeSlot={
+                  <input
+                    value={row.label}
+                    onChange={(e) => patchRow({ label: e.target.value })}
+                    placeholder="Room name"
+                    className="apple-input w-40 rounded-lg px-2.5 py-1 text-xs"
+                    aria-label="Room name"
+                  />
+                }
+                computedLabel={`${formatQty(Math.round(q.floorArea * n * 100) / 100)} m²`}
+                canDelete={entries.length > 1}
+                onDuplicate={() => {
+                  const id = makeEntryId('rm');
+                  setEntries([...entries, { ...row, id, mark: incrementMarkOrCopy(marks, row.mark) }]);
+                  focusNewRow(id);
+                }}
+                onDelete={() => setEntries(entries.filter((e) => e.id !== row.id))}
+              >
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <NumField compact label="Length" value={row.length} onChange={(length) => patchRow({ length })} unit="m" step={0.1} />
+                    <NumField compact label="Width" value={row.width} onChange={(width) => patchRow({ width })} unit="m" step={0.1} />
+                    <NumField compact label="Ceiling height" value={row.height} onChange={(height) => patchRow({ height })} unit="m" step={0.1} />
+                    <NumField compact label="Same rooms" value={row.count} onChange={(count) => patchRow({ count })} unit="nos" step={1} min={1} />
+                    <NumField compact label="Doors" value={row.doors} onChange={(doors) => patchRow({ doors })} unit="nos" step={1} />
+                    <NumField compact label="Door width" value={row.doorWidth} onChange={(doorWidth) => patchRow({ doorWidth })} unit="m" step={0.05} />
+                    <NumField compact label="Door height" value={row.doorHeight} onChange={(doorHeight) => patchRow({ doorHeight })} unit="m" step={0.05} />
+                    <NumField compact label="Window area" value={row.windowArea} onChange={(windowArea) => patchRow({ windowArea })} unit="m²" step={0.1} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    <SelectField compact label="Floor" value={row.floor} onChange={(floor) => patchRow({ floor })} options={[{ value: 'tile', label: 'Tiles' }, { value: 'plain_cement', label: 'Plain cement finish' }, { value: 'none', label: 'None' }]} />
+                    {row.floor === 'tile' && <SelectField compact label="Floor tile" value={row.floorTile} onChange={(floorTile) => patchRow({ floorTile })} options={TILE_OPTS} />}
+                    <SelectField compact label="Skirting" value={row.skirting} onChange={(skirting) => patchRow({ skirting })} options={[{ value: 'tile', label: 'Tile 10cm' }, { value: 'wood', label: 'Wood / PVC' }, { value: 'none', label: 'None' }]} />
+                    <SelectField compact label="Walls" value={row.walls} onChange={(walls) => patchRow({ walls })} options={[{ value: 'paint', label: 'Paint' }, { value: 'tile_partial', label: 'Tiles up to a height + paint above' }, { value: 'tile_full', label: 'Tiles full height' }, { value: 'none', label: 'None' }]} />
+                    {(row.walls === 'tile_partial' || row.walls === 'tile_full') && <SelectField compact label="Wall tile" value={row.wallTile} onChange={(wallTile) => patchRow({ wallTile })} options={TILE_OPTS} />}
+                    {row.walls === 'tile_partial' && <NumField compact label="Tile up to" value={row.wallTileHeight} onChange={(wallTileHeight) => patchRow({ wallTileHeight })} unit="m" step={0.1} />}
+                    <SelectField compact label="Ceiling" value={row.ceiling} onChange={(ceiling) => patchRow({ ceiling })} options={[{ value: 'gypsum', label: 'Gypsum board 9mm' }, { value: 'fiber_cement', label: 'Fiber-cement 4.5mm' }, { value: 'none', label: 'None' }]} />
+                    <NumField compact label="Floor area override" hint="For odd shapes (0 = L × W)" value={row.areaOverride} onChange={(areaOverride) => patchRow({ areaOverride })} unit="m²" step={0.5} />
+                    <NumField compact label="Perimeter override" hint="0 = 2 × (L + W)" value={row.perimeterOverride} onChange={(perimeterOverride) => patchRow({ perimeterOverride })} unit="m" step={0.5} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {row.ceiling !== 'none' && <ToggleRow label="Paint the ceiling" description="Ceiling latex, 1 primer + 2 coats" checked={row.ceilingPaint} onChange={(ceilingPaint) => patchRow({ ceilingPaint })} />}
+                    {row.ceiling !== 'none' && <ToggleRow label="Cornice" description="Around the ceiling" checked={row.cornice} onChange={(cornice) => patchRow({ cornice })} />}
+                    <ToggleRow label="Waterproofing" description="Floor + 300mm up the walls" checked={row.waterproofing} onChange={(waterproofing) => patchRow({ waterproofing })} />
+                  </div>
+                  <p className="font-mono-num text-[11px] text-[#6E6E73]">
+                    Per room: floor {formatQty(Math.round(q.floorArea * 100) / 100)} m² · walls {formatQty(Math.round(q.wallNet * 100) / 100)} m² net
+                    {q.wallTileArea > 0 ? ` · wall tiles ${formatQty(Math.round(q.wallTileArea * 100) / 100)} m²` : ''}
+                    {q.paintArea > 0 ? ` · paint ${formatQty(Math.round(q.paintArea * 100) / 100)} m²` : ''}
+                    {q.skirting > 0 ? ` · skirting ${formatQty(Math.round(q.skirting * 100) / 100)} m` : ''}
+                    {q.cornice > 0 ? ` · cornice ${formatQty(Math.round(q.cornice * 100) / 100)} m` : ''}
+                  </p>
+                </div>
+              </ScheduleRowCard>
+            );
+          })}
+          <AddMarkBar
+            buttons={[
+              { label: `Room (${nextAutoMark(marks, 'R')})`, onClick: () => addRoom('room') },
+              { label: 'Toilet & bath', onClick: () => addRoom('tb') },
+              { label: 'Kitchen', onClick: () => addRoom('kitchen') },
+            ]}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 border-t border-black/[0.06] pt-3.5 sm:grid-cols-4">
+          <SelectField label="Wall paint" value={v.paintSystem} onChange={(paintSystem) => set({ paintSystem })} options={[{ value: 'interior_latex', label: 'Interior latex' }, { value: 'exterior_elastomeric', label: 'Elastomeric' }, { value: 'wood_steel_enamel', label: 'Enamel' }]} />
+          <NumField label="Tile waste" value={v.tileWastePct} onChange={(tileWastePct) => set({ tileWastePct })} unit="%" step={1} />
+          <NumField label="Cement floor topping" value={v.toppingMm} onChange={(toppingMm) => set({ toppingMm })} unit="mm" step={5} />
+          <ToggleRow label="Skimcoat walls" description="Before primer" checked={v.skimcoat} onChange={(skimcoat) => set({ skimcoat })} />
+        </div>
+        <p className="rounded-lg bg-black/[0.03] px-3 py-2 text-[12px] leading-relaxed text-[#6E6E73]">
+          Rooms cover the inside finishes. If you also use the Wall Builder in CHB &amp; Plaster, set its paint to 1 side (the outside) or None so the inside walls are not painted twice.
+        </p>
+      </div>
+    );
+  }
+
   if (tradeId === 'masonry') {
     const v = inputs as MasonryInputs;
     const entries = getMasonryEntries(v);
@@ -2182,7 +2304,7 @@ export const CalculatorForms: React.FC<CalculatorFormsProps> = ({
                       <SelectField compact label="Tile size (cm)" value={wb.tileSizeKey} onChange={(tileSizeKey) => setWb({ tileSizeKey })} options={[{ value: '20x100', label: '20×100' }, { value: '30x30', label: '30×30' }, { value: '30x60', label: '30×60' }, { value: '40x40', label: '40×40' }, { value: '60x60', label: '60×60' }, { value: '60x120', label: '60×120' }]} />
                     </div>
                   )}
-                  <p className="text-[11px] leading-relaxed text-[#86868B]">Paint skips the tiled band on the same side. Door openings are deducted from the tiles.</p>
+                  <p className="text-[11px] leading-relaxed text-[#86868B]">Paint skips the tiled band on the same side. Door openings are deducted from the tiles. Using the Room Builder for the inside? Set paint to 1 side here.</p>
                 </div>
               </div>
             </div>
